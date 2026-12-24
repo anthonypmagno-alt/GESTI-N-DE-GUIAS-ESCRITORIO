@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="es" data-app-build="DESKTOP-1.0.0-V18.36"><head><script>window.V16_GESTION_V2=true;window.GESTION_DESKTOP=true;</script>
+<html lang="es" data-app-build="DESKTOP-1.1.0-V18.36"><head><script>window.V16_GESTION_V2=true;window.GESTION_DESKTOP=true;</script>
 <script src="./config.js"></script>
 <script src="./desktop-workers.js"></script>
-<script src="./bridge.js?v=desktop-v1"></script>
+<script src="./desktop-delta.js"></script>
+<script src="./desktop-store.js"></script>
+<script src="./bridge.js?v=desktop-v11"></script>
   <base target="_top">
 <style>/* v9 */ #v16VerificarPublicacionBtn[hidden],#v16ReintentarPublicacionBtn[hidden],#v16DescartarPublicacionBtn[hidden]{display:none!important}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Gestión de guías V2 · DESKTOP-1.0.0-V18.36</title><meta name="app-build" content="DESKTOP-1.0.0-V18.36">
+  <title>Gestión de guías V2 · DESKTOP-1.1.0-V18.36</title><meta name="app-build" content="DESKTOP-1.1.0-V18.36">
   <script type="module" src="./qr-desktop.js"></script>
   
   <style>
@@ -743,22 +745,36 @@
 
   <div id="app" class="hidden">
     <header><div class="header-inner">
-      <div><div class="title">📋 Gestión de Guías · Escritorio 1.0 <span class="build-stamp" id="buildStamp">Edición DESKTOP-1.0.0-V18.36</span></div><div class="subtitle">Seguimiento de Brecha, Cola Larga y respuestas de los PDV</div></div>
+      <div><div class="title">📋 Gestión de Guías · Escritorio 1.1 <span class="build-stamp" id="buildStamp">Edición DESKTOP-1.1.0-V18.36</span></div><div class="subtitle">Seguimiento de Brecha, Cola Larga y respuestas de los PDV</div></div>
       <div class="actions"><label class="page-language-control page-language-control--header" for="pageLanguageHeader"><span>Idioma</span><select id="pageLanguageHeader" data-page-language onchange="cambiarIdiomaComentario(this.value)" aria-label="Idioma de la página"><option value="es">Español</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label><span id="userBadge" class="badge"></span><button id="v16UsersButton" type="button" class="secondary" hidden="">👤 Usuarios</button><button data-module-key="gestion_v2" id="btnDescargarExcelCompleto" class="success" onclick="descargarExcelCompleto()">📥 Excel filtrado · 3 hojas</button><button class="secondary" onclick="cargarDatos(null,true)">🔄 Actualizar</button><button class="danger" onclick="salir()">Salir</button></div>
     </div></header>
 
     <main>
       <div class="view-tabs"><button id="tabGestion" data-view-tab="gestion" data-module-key="gestion_v2" class="view-tab active" onclick="mostrarVista('gestion')">Gestión de guías V2</button><button id="tabExcel" data-view-tab="excel" data-module-key="consulta_excel" class="view-tab" onclick="mostrarVista('excel')">📤 Consulta desde Excel</button><button id="tabComentariosConfig" data-view-tab="comentarios" data-module-key="catalogo_comentarios" class="view-tab" onclick="mostrarVista('comentarios')">⚙️ Catálogo de comentarios</button></div>
       <div id="viewGestion" class="app-view">
+<section class="panel" id="desktopLocalPanel" style="margin-bottom:10px">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><b style="font-size:17px;color:#193b60">Trabajo local y publicación manual</b><span id="d11Badge" class="source-status">Verificando…</span></div>
+  <p id="d11Status" aria-live="polite" style="margin:8px 0;color:#334155">La tabla principal muestra las fuentes publicadas. Prepara los archivos para guardarlos en SQLite y consulta la previsualización local antes de publicar.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="secondary" id="d11PreviewBtn" onclick="GestionLocal11UI.preview()">Previsualizar borrador local</button>
+   <button class="success" id="d11PublishBtn" onclick="GestionLocal11UI.publishSources()">Publicar fuentes a Supabase</button>
+   <button class="secondary" id="d11DiscardBtn" onclick="GestionLocal11UI.discardSources()">Descartar borrador local</button>
+   <button class="success" id="d11RevBtn" onclick="GestionLocal11UI.publishRevisions()">Publicar revisiones guardadas</button>
+   <button class="secondary" onclick="GestionLocal11UI.history()">Pendientes / historial</button>
+  </div>
+  <div id="d11Changes" style="margin-top:9px;font-size:12px"></div>
+  <div style="font-size:12px;color:#64748b;margin:6px 0 0">Publicación incremental: se envían únicamente cambios de registros y catálogo, más filas modificadas y referencias compactas a filas vigentes. La revisión base se verifica antes de confirmar.</div>
+</section>
+
       <section id="sourceUploadPanel" class="panel hidden">
         <div class="panel-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Carga de información operativa <span class="readonly-note">SOLO ADMINISTRADOR</span><button type="button" id="sourceUploadToggle" class="secondary" style="margin-left:auto" aria-expanded="true" aria-controls="sourceUploadContent" onclick="toggleCargaOperativa()">Ocultar carga</button></div>
-        <div id="sourceUploadContent" class="panel-body"><details><summary>Migración inicial desde Google (opcional)</summary><p>Solo en una réplica vacía. Seleccione el JSON privado generado por ExportarReplica.gs. No suba ese JSON a GitHub.</p><input type="file" accept=".json" onchange="importarReplica(this.files[0])"><span id="migrationStatus" role="status"></span></details>
-          <div class="source-actions" style="margin:12px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guardarFuentesBtn" class="success" onclick="guardarInformacionCargada()">💾 Guardar información cargada</button><button type="button" id="v16VersionPublicadaBtn" class="secondary" onclick="comprobarVersionPublicadaV9()">Comprobar versión publicada</button><button type="button" id="v16VerificarPublicacionBtn" class="secondary" hidden onclick="verificarPublicacionV9()">Verificar publicación pendiente</button><button type="button" id="v16ReintentarPublicacionBtn" class="secondary" hidden onclick="reintentarPublicacionV9()">↻ Reintentar SOLO publicación</button><button type="button" id="v16DescartarPublicacionBtn" hidden onclick="descartarPublicacionPendienteV19()" style="background:#b91c1c;color:#fff;border:1px solid #991b1b">🗑 Eliminar carga pendiente</button><span id="guardadoFuentesEstado" role="status" style="margin-left:12px"></span></div><p class="source-note">Seleccione los Excel y pulse Guardar información cargada. Las fuentes sin un archivo seleccionado se conservan. Cada fuente reemplaza su versión anterior; para Exportación puedes elegir varios Excel y se guardarán unidos por guía. Para Track Break se guardan únicamente las regiones elegidas del nuevo archivo. COLA LARGA se calcula desde Exportación de guías. Espere la confirmación antes de cerrar.</p><div class="source-upload-grid"><div class="source-card"><div class="source-card-head"><div class="source-card-title">PDV_LISTA — cargar primero</div><span id="sourcePdvStatus" class="source-status">Sin verificar</span></div><input id="sourcePdvFile" class="source-file" type="file" accept=".xlsx,.xls"><div id="sourcePdvMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('PDV LISTA')">Cargar PDV_LISTA — cargar primero</button></div><div class="source-card"><div class="source-card-head"><div class="source-card-title">Exportación de guías</div><span id="sourceEnvioStatus" class="source-status">Sin verificar</span></div><input id="sourceEnvioFile" class="source-file" type="file" accept=".xlsx,.xls" multiple onchange="mostrarSeleccionExportacionMultiple(this)"><small class="source-note">Puedes seleccionar varios Excel en una sola carga (Ctrl + clic). Se unen por Número de Guía y se conserva el registro con el escaneo más reciente. El conjunto reemplaza la exportación vigente al guardarse. Se omiten cinco columnas administrativas no utilizadas en los cálculos; el archivo original permanece intacto.</small><div id="sourceEnvioSeleccionados" class="source-meta" role="status" aria-live="polite"></div><div id="sourceEnvioMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('EXPORTACION GUIAS')">Cargar Exportación de guías</button></div><div class="source-card" id="sourceEnvioComplementoCard">
+        <div id="sourceUploadContent" class="panel-body"><details hidden><summary>Migración inicial desde Google (opcional)</summary><p>Solo en una réplica vacía. Seleccione el JSON privado generado por ExportarReplica.gs. No suba ese JSON a GitHub.</p><input type="file" accept=".json" onchange="importarReplica(this.files[0])"><span id="migrationStatus" role="status"></span></details>
+          <div class="source-actions" style="margin:12px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guardarFuentesBtn" class="success" onclick="guardarInformacionCargada()">💾 Preparar archivos en este equipo</button><button type="button" id="v16VersionPublicadaBtn" class="secondary" onclick="comprobarVersionPublicadaV9()">Comprobar versión publicada</button><button type="button" id="v16VerificarPublicacionBtn" class="secondary" hidden onclick="verificarPublicacionV9()">Verificar publicación pendiente</button><button type="button" id="v16ReintentarPublicacionBtn" class="secondary" hidden onclick="reintentarPublicacionV9()">↻ Reintentar SOLO publicación</button><button type="button" id="v16DescartarPublicacionBtn" hidden onclick="descartarPublicacionPendienteV19()" style="background:#b91c1c;color:#fff;border:1px solid #991b1b">🗑 Eliminar carga pendiente</button><span id="guardadoFuentesEstado" role="status" style="margin-left:12px"></span></div><p class="source-note">Seleccione los Excel y pulse Preparar archivos en este equipo. Después revise el borrador y pulse Publicar fuentes a Supabase. Las fuentes sin un archivo seleccionado se conservan. Cada fuente reemplaza su versión anterior; para Exportación puedes elegir varios Excel y se guardarán unidos por guía. Para Track Break se guardan únicamente las regiones elegidas del nuevo archivo. COLA LARGA se calcula desde Exportación de guías. Espere la confirmación antes de cerrar.</p><div class="source-upload-grid"><div class="source-card"><div class="source-card-head"><div class="source-card-title">PDV_LISTA — cargar primero</div><span id="sourcePdvStatus" class="source-status">Sin verificar</span></div><input id="sourcePdvFile" class="source-file" type="file" accept=".xlsx,.xls"><div id="sourcePdvMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('PDV LISTA')">Cargar PDV_LISTA — cargar primero</button></div><div class="source-card"><div class="source-card-head"><div class="source-card-title">Exportación de guías</div><span id="sourceEnvioStatus" class="source-status">Sin verificar</span></div><input id="sourceEnvioFile" class="source-file" type="file" accept=".xlsx,.xls" multiple onchange="mostrarSeleccionExportacionMultiple(this)"><small class="source-note">Puedes seleccionar varios Excel en una sola carga (Ctrl + clic). Se unen por Número de Guía y se conserva el registro con el escaneo más reciente. El conjunto reemplaza la exportación vigente al guardarse. Se omiten cinco columnas administrativas no utilizadas en los cálculos; el archivo original permanece intacto.</small><div id="sourceEnvioSeleccionados" class="source-meta" role="status" aria-live="polite"></div><div id="sourceEnvioMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('EXPORTACION GUIAS')">Cargar Exportación de guías</button></div><div class="source-card" id="sourceEnvioComplementoCard">
  <div class="source-card-head"><div class="source-card-title">➕ Complementar Exportación de guías</div><span class="source-status" id="sourceEnvioComplementoStatus">Sin seleccionar</span></div>
  <input id="sourceEnvioComplementoFile" class="source-file" type="file" accept=".xlsx,.xls" multiple onchange="actualizarSeleccionEnvioComplemento()" aria-label="Seleccionar varios Excel para complementar la Exportación sin reemplazarla">
  <div id="sourceEnvioComplementoMeta" class="source-meta" role="status" aria-live="polite"></div>
  <label style="display:flex;align-items:flex-start;gap:7px;margin:9px 0;font-size:11px;line-height:1.5;color:#334155"><input id="sourceEnvioComplementoActualizar" type="checkbox" style="margin-top:2px;flex-shrink:0">Actualizar una guía existente <b>solo si</b> el archivo nuevo tiene un escaneo posterior (predeterminado: conservar lo publicado)</label>
- <small class="source-note">Modo complementario: conserva las guías actuales y agrega las nuevas de los Excel seleccionados. Las guías repetidas se mantienen intactas, salvo que actives la actualización por escaneo más reciente. Al publicar se recompone la fuente completa, por lo que una base grande puede requerir optimizar la publicación en Supabase.</small>
+ <small class="source-note">Modo complementario: conserva las guías actuales y agrega las nuevas de los Excel seleccionados. Las guías repetidas se mantienen intactas, salvo que actives la actualización por escaneo más reciente. Al publicar se reconstruye la fuente completa en Supabase a partir de las diferencias y referencias, sin volver a transferir todas las filas. Antes de publicar, revisa la publicación en Supabase.</small>
  <div class="source-actions"><button type="button" class="secondary" id="sourceEnvioComplementoBtn" onclick="complementarExportacionGuiasPortal()">➕ Agregar sin reemplazar</button></div>
  </div><div class="source-card"><div class="source-card-head"><div class="source-card-title">Despachos ayer (opcional)</div><span id="sourceDespachosStatus" class="source-status">Sin verificar</span></div><input id="sourceDespachosFile" class="source-file" type="file" accept=".xlsx,.xls"><div id="sourceDespachosMeta" class="source-meta"></div><small class="source-note">También acepta Exportación de guías. Se cuenta cada guía única por Punto de entrega; si falta, usa el Punto de escaneo más reciente. Solo se guardan los conteos por PDV.</small><button onclick="cargarFuenteOperativaPortal('DESPACHOS AYER')">Cargar Despachos ayer (opcional)</button></div>
             <div class="source-card">
@@ -1182,7 +1198,7 @@ function mostrarGuiasSeleccionadasQr(registros,campoEmpleado,origen){
     google.script.run.withSuccessHandler(r=>{
       if(version!==versionCargaClasificacionesComentarios)return;
       const mapa=new Map((r?.clasificaciones||[]).map(x=>[claveClasificacionComentario(x.guia,x.pdv),x]));
-      guias.forEach(x=>{const c=mapa.get(claveClasificacionComentario(x.guia,x.pdv));if(c){x.subcampo1=String(c.subcampo1||"");x.subcampo2=String(c.subcampo2||"");}});
+      guias.forEach(x=>{const c=mapa.get(claveClasificacionComentario(x.guia,x.pdv));if(c){x.subcampo1=String(c.subcampo1||"");x.subcampo2=String(c.subcampo2||"");}});guias=window.V16DesktopLocal.overlay(guias);
       clasificacionesComentariosCargadas=true;catalogoComentariosDisponible=catalogoComentariosCargado;const estado=reconciliarBorradoresRevision(guias);actualizarEstadoCatalogoComentarios();filtrar();
       if(estado.conflictos)toast("Se conservaron borradores locales; una clasificación guardada cambió mientras editabas. Revisa antes de guardar.",false);
     }).withFailureHandler(e=>{if(version!==versionCargaClasificacionesComentarios)return;clasificacionesComentariosCargadas=false;catalogoComentariosDisponible=false;actualizarEstadoCatalogoComentarios("No se pudieron cargar las clasificaciones: "+errorTexto(e)+". Verifica la instalación del SQL del catálogo.");renderGuias();}).obtenerClasificacionesComentarios(token);
@@ -1319,7 +1335,7 @@ function normalizarMunicipioExportacionV1834(filas){
     if(typeof XLSX==='undefined')return toast('No se cargó el lector de Excel.',false);
     const cambiarRepetidas=!!document.getElementById('sourceEnvioComplementoActualizar')?.checked;
     const descripcion=cambiarRepetidas?'Las guías existentes podrán actualizarse solo si el nuevo escaneo es posterior.':'Las guías existentes quedarán intactas, incluso si aparecen repetidas.';
-    if(!confirm('Se agregarán nuevas guías a la Exportación publicada utilizando '+lista.length+' Excel.\n'+descripcion+'\n\nNo se reemplazará el conjunto de guías vigente. Sin embargo, el servidor debe volver a publicar la fuente consolidada.\n¿Continuar?'))return;
+    if(!confirm('Se agregarán nuevas guías a la Exportación publicada utilizando '+lista.length+' Excel.\n'+descripcion+'\n\nNo se reemplazará el conjunto de guías vigente. Sin embargo, la fuente consolidada quedará como borrador local hasta que pulses Publicar fuentes.\n¿Continuar?'))return;
     const boton=document.getElementById('sourceEnvioComplementoBtn'),guardar=document.getElementById('guardarFuentesBtn');
     const estado=document.getElementById('sourceEnvioComplementoMeta');
     guardadoFuentesEnCurso=true;if(boton)boton.disabled=true;if(guardar)guardar.disabled=true;
@@ -1334,15 +1350,9 @@ function normalizarMunicipioExportacionV1834(filas){
       if(!c)throw new Error('El servidor no confirmó los conteos de complementación.');
       const resumen='Publicadas: '+num(c.existentes)+' · Nuevas: '+num(c.agregadas)+' · Repetidas conservadas: '+num(c.conservadas)+' · Actualizadas: '+num(c.actualizadas)+' · Total: '+num(c.total);
       estado.textContent=resumen;
-      if(c.sinCambios){mostrarProgresoFuentes(false);toast('Sin cambios por publicar. '+resumen,true);return;}
-      mostrarProgresoFuentes(true,'Publicando Exportación complementada · '+num(c.total)+' guías (conservando las anteriores)…');
-      const resultado=await rpcFuentesGuardar('confirmarGuardadoFuentes',token);
-      if(!resultado?.ok)throw new Error('Supabase no confirmó la publicación complementaria.');
-      if(resultado.advertencia){estado.textContent=resumen+' · '+resultado.advertencia;toast(resultado.advertencia,false);}
-      else{input.value='';actualizarSeleccionEnvioComplemento();estado.textContent='PUBLICADO · '+resumen;toast('Exportación complementada. '+resumen,true);}
-      // No usar solo el archivo delta para la tabla de guías fuera del resumen.
-      fueraResumenMatrizTrasGuardar=null;
-      cargarDatos(undefined,undefined,true);
+      if(c.sinCambios){mostrarProgresoFuentes(false);toast('Sin cambios por preparar. '+resumen,true);return;}
+      input.value='';actualizarSeleccionEnvioComplemento();estado.textContent='BORRADOR LOCAL · '+resumen;toast('Complemento guardado en SQLite. Publica manualmente cuando estés listo.',true);
+      GestionLocal11UI.render();
     }catch(error){
       const msg='No se confirmó el complemento: '+errorTexto(error);
       estado.textContent=msg;toast(msg,false);
@@ -1414,13 +1424,9 @@ function normalizarMunicipioExportacionV1834(filas){
       if(['TRACK BREAK','COLA LARGA'].includes(tipo)){const seleccion=await elegirRegionesGuardado(tipo,filas);Object.assign(entrada,seleccion);regiones=seleccion.regiones;}
       mostrarProgresoFuentes(true,'Preparando '+tipo+'…');
       const r=await rpcFuentesGuardar('cargarFuenteOperativa',token,entrada);if(!r?.ok)throw Error('No se confirmó la preparación.');
-      mostrarProgresoFuentes(true,'Publicando fuentes…');
-      const done=await rpcFuentesGuardar('confirmarGuardadoFuentes',token);if(!done?.ok)throw Error('No se confirmó la publicación.');
-      input.value='';if(tipo==='EXPORTACION GUIAS'){mostrarSeleccionExportacionMultiple(input);fueraResumenMatrizTrasGuardar={filas,archivo:nombreArchivo};}
-      renderEstadoFuentes(done.estadoFuentes);mostrarGuardadoFuentes(done.ultimoGuardado);
-      if(regiones)guardarRegionesGestion(regiones);
-      if(done.advertencia)toast(done.advertencia,false);else toast(tipo+' publicado correctamente.',true);
-      cargarDatos(regiones,undefined,true);
+      input.value='';if(tipo==='EXPORTACION GUIAS')mostrarSeleccionExportacionMultiple(input);
+      toast(r.sinCambios?tipo+' sin cambios respecto a la fuente publicada.':tipo+' guardado localmente. No se publicó.',true);
+      GestionLocal11UI.render();
     }catch(e){toast('No se confirmó '+tipo+': '+errorTexto(e),false);}
     finally{guardadoFuentesEnCurso=false;input.disabled=false;mostrarProgresoFuentes(false);actualizarBotonesPublicacionV9();}
   }
@@ -1451,7 +1457,7 @@ function importarRegionesFuente(){
  if(!regiones.length){toast('Seleccione al menos una región.',false);return;}
  const filas=[p.filas[0],...p.datos.filter(x=>regiones.includes(x.region)).map(x=>p.filas[x.indice])];
  cancelarRegionesFuente();mostrarLoading(true,'Actualizando '+p.tipo+' · '+regiones.join(', ')+'...');
- google.script.run.withSuccessHandler(r=>{mostrarLoading(false);p.input.value='';renderEstadoFuentes(r.estadoFuentes);toast(p.tipo+' actualizado en '+regiones.join(', ')+'. Se reemplazó la fuente completa con las regiones seleccionadas.',true);guardarRegionesGestion(regiones);cargarDatos(regiones);}).withFailureHandler(manejarError).cargarFuenteOperativa(token,{tipo:p.tipo,nombreArchivo:p.nombre,filas,regiones});
+ google.script.run.withSuccessHandler(r=>{mostrarLoading(false);p.input.value='';renderEstadoFuentes(r.estadoFuentes);toast(p.tipo+' guardado localmente en '+regiones.join(', ')+'. Pendiente de publicación.',true);GestionLocal11UI.render();}).withFailureHandler(manejarError).cargarFuenteOperativa(token,{tipo:p.tipo,nombreArchivo:p.nombre,filas,regiones});
 }
 
 
@@ -1519,7 +1525,7 @@ async function descartarPublicacionPendienteV19(){
  if(guardadoFuentesEnCurso)return toast('Hay un guardado en curso. Espera a que termine antes de descartar.',false);
  if(!sesion||sesion.rol!=='ADMINISTRADOR')return toast('Solo el administrador puede eliminar una carga pendiente.',false);
  if(!window.V16PublicacionV9?.hayPendiente?.())return toast('No se encontró una carga pendiente en esta pestaña.',false);
- const mensaje='Se ELIMINARÁN los lotes temporales de la publicación pendiente en Supabase y la referencia guardada en esta pestaña.\n\nNO se borrarán las guías ya publicadas, los comentarios ni las gestiones.\n\nPara cargar estos Excel de nuevo, tendrás que seleccionarlos y enviarlos otra vez.\n\n¿Confirmas que deseas eliminar la carga pendiente?';
+ const mensaje='Se ELIMINARÁN los lotes temporales de la publicación pendiente en Supabase y la referencia guardada en esta pestaña.\n\nNO se borrarán las guías ya publicadas, los comentarios ni las gestiones.\n\nLos borradores locales de escritorio permanecen guardados; podrás volver a preparar la publicación sin seleccionar de nuevo los Excel.\n\n¿Confirmas que deseas eliminar la carga pendiente?';
  if(!window.confirm(mensaje))return;
  const estado=document.getElementById('guardadoFuentesEstado');
  const b=document.getElementById('v16DescartarPublicacionBtn'),g=document.getElementById('guardarFuentesBtn');
@@ -1568,19 +1574,13 @@ async function guardarInformacionCargada(){
   }
   for(const x of lecturas){actual=x.tipo;estado.textContent='Guardando '+x.tipo+'…';let entrada={tipo:x.tipo,nombreArchivo:x.nombreArchivo,filas:x.filas,diferirProcesamiento:true};
    if(['TRACK BREAK','COLA LARGA'].includes(x.tipo)){const elegidas=await elegirRegionesGuardado(x.tipo,x.filas);Object.assign(entrada,elegidas);elegidas.regiones.forEach(r=>regionesGuardadas.add(r));}
-   mostrarProgresoFuentes(true,'Preparando '+x.tipo+' para Supabase…');const r=await rpcFuentesGuardar('cargarFuenteOperativa',token,entrada);if(!r||!r.ok)throw new Error('El servidor no confirmó el guardado.');
+   mostrarProgresoFuentes(true,'Guardando '+x.tipo+' en SQLite…');const r=await rpcFuentesGuardar('cargarFuenteOperativa',token,entrada);if(!r||!r.ok)throw new Error('El servidor no confirmó el guardado.');
    guardadas.push(x.tipo);renderEstadoFuentes(r.estadoFuentes);
   }
-  actual='confirmación';mostrarProgresoFuentes(true,'Publicando todas las fuentes de forma atómica…');const r=await rpcFuentesGuardar('confirmarGuardadoFuentes',token);if(!r||!r.ok)throw new Error('No se recibió confirmación.');if(r.advertencia){estado.textContent=r.advertencia;}else{mostrarGuardadoFuentes(r.ultimoGuardado);}renderEstadoFuentes(r.estadoFuentes);
-  // Borrar el selector SOLO cuando Supabase confirmó toda la publicación.
   for(const x of lecturas){x.input.value='';if(x.tipo==='EXPORTACION GUIAS')mostrarSeleccionExportacionMultiple(x.input);}
-  const fuenteDespachos=lecturas.find(x=>x.tipo==='DESPACHOS AYER'),resumenDespachos=fuenteDespachos?resumirConteoDespachos(fuenteDespachos.filas):null;
-  const nuevaExportacionFuera=lecturas.find(x=>x.tipo==='EXPORTACION GUIAS');
-  if(nuevaExportacionFuera&&!r.advertencia)fueraResumenMatrizTrasGuardar={filas:nuevaExportacionFuera.filas,archivo:nuevaExportacionFuera.nombreArchivo};
-  const fuenteExportacion=nuevaExportacionFuera?.estadisticas;
-  toast(guardadas.length?'Información guardada y confirmada.'+(fuenteExportacion?' Exportación: '+fuenteExportacion.archivos+' Excel, '+num(fuenteExportacion.guiasUnicas)+' guías únicas; '+num(fuenteExportacion.duplicadas)+' repetidas consolidadas.':'')+(resumenDespachos?' Despachos ayer: '+num(resumenDespachos.guias)+' guías únicas en '+num(resumenDespachos.pdvs)+' PDV.':''):'Se verificó la información que ya estaba guardada. No había nuevos archivos seleccionados.',true);
-  if(r.advertencia){toast(r.advertencia,false);}else if(regionesGuardadas.size){const regiones=[...regionesGuardadas];guardarRegionesGestion(regiones);cargarDatos(regiones,undefined,true);}else cargarDatos(undefined,undefined,true);
- }catch(e){actualizarBotonesPublicacionV9();mostrarProgresoFuentes(false);const texto=(guardadas.length?'Preparadas, todavía sin publicar: '+guardadas.join(', ')+'. ':'No se confirmó ningún archivo nuevo. ')+'No terminó '+actual+': '+errorTexto(e)+'. Los archivos pendientes siguen seleccionados para reintentar.';estado.textContent=texto;toast(texto,false);
+  estado.textContent=guardadas.length?'Fuentes preparadas en SQLite. No se enviaron cambios a Supabase.':'No había nuevos archivos seleccionados.';
+  toast(estado.textContent,true);GestionLocal11UI.render();
+ }catch(e){actualizarBotonesPublicacionV9();mostrarProgresoFuentes(false);const texto=(guardadas.length?'Guardadas localmente, todavía sin publicar: '+guardadas.join(', ')+'. ':'No se confirmó ningún archivo nuevo. ')+'No terminó '+actual+': '+errorTexto(e)+'. Los archivos pendientes siguen seleccionados para reintentar.';estado.textContent=texto;toast(texto,false);
  }finally{mostrarProgresoFuentes(false);guardadoFuentesEnCurso=false;btn.disabled=false;inputs.forEach(x=>{if(x)x.disabled=false;});}
 }
   function renderEstadoFuentes(fuentes){
@@ -2505,7 +2505,7 @@ function registrarBorradorRevision(fila,campo,valor){if(sesion?.rol!=="ADMINISTR
     if(trasPublicar)mostrarProgresoFuentes(true,"Actualizando resumen publicado…");else mostrarLoading(true,"Cargando información...");
     google.script.run.withSuccessHandler(r=>{
       if(version!==versionCargaPortal||actualToken!==token)return;
-      mostrarLoading(false);mostrarEstadoV2(r.v2);ultimaActualizacionClasificacionV1836=Number(r.v2?.calculadoEn)||Date.now();sesion=r.sesion;comentarioGestionEncargadoDisponible=r.comentariosGestionEncargadoDisponible===true;cargarBorradoresRevisionUsuario();const guiasNuevas=Array.isArray(r.guias)?r.guias:[],estadoBorradores=reconciliarBorradoresRevision(guiasNuevas);guias=guiasNuevas;window.GestionDesktopUI?.invalidar();filtradasParaResumenComentario=[];filtroComentarioJerarquiaActivo=null;resumenBase=r.resumen||{filas:[],total:{}};actualizarEstadoComentarioGestion(r.errorComentariosGestionEncargado||"");cargarClasificacionesComentarios();seleccionadas.clear();renderEstadoFuentes(r.fuentes);mostrarGuardadoFuentes(r.ultimoGuardado);
+      mostrarLoading(false);window.GestionLocal11UI?.render();mostrarEstadoV2(r.v2);ultimaActualizacionClasificacionV1836=Number(r.v2?.calculadoEn)||Date.now();sesion=r.sesion;comentarioGestionEncargadoDisponible=r.comentariosGestionEncargadoDisponible===true;cargarBorradoresRevisionUsuario();const guiasNuevas=Array.isArray(r.guias)?r.guias:[],estadoBorradores=reconciliarBorradoresRevision(guiasNuevas);guias=guiasNuevas;window.GestionDesktopUI?.invalidar();filtradasParaResumenComentario=[];filtroComentarioJerarquiaActivo=null;resumenBase=r.resumen||{filas:[],total:{}};actualizarEstadoComentarioGestion(r.errorComentariosGestionEncargado||"");cargarClasificacionesComentarios();seleccionadas.clear();renderEstadoFuentes(r.fuentes);mostrarGuardadoFuentes(r.ultimoGuardado);
       invalidarLecturaDescargaPdv();reiniciarGuiasFueraResumen();
       if(sesion?.rol==='ADMINISTRADOR'&&fueraResumenMatrizTrasGuardar){
         const pendiente=fueraResumenMatrizTrasGuardar;fueraResumenMatrizTrasGuardar=null;
@@ -3093,8 +3093,8 @@ function coincideFiltroResumenIndividual(x,seleccion,contexto){if(!seleccion)ret
     ["Ocultar carga", "Hide uploads", "隐藏上传区"],
     ["Migración inicial desde Google (opcional)", "Initial migration from Google (optional)", "从 Google 初始迁移（可选）"],
     ["Solo en una réplica vacía. Seleccione el JSON privado generado por ExportarReplica.gs. No suba ese JSON a GitHub.", "Only for an empty replica. Select the private JSON created by ExportarReplica.gs. Do not upload it to GitHub.", "仅用于空白副本。请选择 ExportarReplica.gs 生成的私有 JSON。请勿上传到 GitHub。"],
-    ["💾 Guardar información cargada", "💾 Save uploaded data", "💾 保存已上传数据"],
-    ["Seleccione los Excel y pulse Guardar información cargada. Las fuentes sin un archivo seleccionado se conservan. Cada fuente reemplaza su versión anterior; para Exportación puedes elegir varios Excel y se guardarán unidos por guía. Para Track Break se guardan únicamente las regiones elegidas del nuevo archivo. COLA LARGA se calcula desde Exportación de guías. Espere la confirmación antes de cerrar.", "Select the Excel files and click Save uploaded data. Sources without a selected file are kept. Each file replaces previous data for its source. For Track Break, only selected regions from the new file are saved. Long Queue is calculated from Shipping Export. Wait for confirmation before closing.", "请选择 Excel 文件并点击“保存已上传数据”。未选择文件的数据源将保留。每个文件会替换其数据源的旧数据。Track Break 仅保存新文件中所选地区，长队积压由发货导出数据计算。关闭前请等待确认。"],
+    ["💾 Preparar archivos en este equipo", "💾 Save uploaded data", "💾 保存已上传数据"],
+    ["Seleccione los Excel y pulse Preparar archivos en este equipo. Después revise el borrador y pulse Publicar fuentes a Supabase. Las fuentes sin un archivo seleccionado se conservan. Cada fuente reemplaza su versión anterior; para Exportación puedes elegir varios Excel y se guardarán unidos por guía. Para Track Break se guardan únicamente las regiones elegidas del nuevo archivo. COLA LARGA se calcula desde Exportación de guías. Espere la confirmación antes de cerrar.", "Select the Excel files and click Save uploaded data. Sources without a selected file are kept. Each file replaces previous data for its source. For Track Break, only selected regions from the new file are saved. Long Queue is calculated from Shipping Export. Wait for confirmation before closing.", "请选择 Excel 文件并点击“保存已上传数据”。未选择文件的数据源将保留。每个文件会替换其数据源的旧数据。Track Break 仅保存新文件中所选地区，长队积压由发货导出数据计算。关闭前请等待确认。"],
     ["PDV_LISTA — cargar primero", "PDV_LISTA — upload first", "PDV_LISTA — 请先上传"],
     ["Sin verificar", "Not verified", "未验证"],
     ["Cargar PDV_LISTA — cargar primero", "Upload PDV_LISTA — upload first", "上传 PDV_LISTA — 请先上传"],
@@ -3770,7 +3770,7 @@ function coincideFiltroResumenIndividual(x,seleccion,contexto){if(!seleccion)ret
       <td><span class="state ${claseEstado(x.estado)}">${esc(x.estado)}</span>${bloqueTiempoEntrada(x)}<div class="date">${esc(x.fecha||"")}</div></td><td class="type-cell">${formatearTipo(x.tipo)}</td><td class="update-cell">${formatearUltimaActualizacion(x)}</td><td class="problem-combined-cell">${formatearProblemaUnificado(x)}</td>
       <td class="edit"><div class="comment-taxonomy"><select id="subcampo1-${fila}" data-fila="${fila}" data-draft-field="subcampo1" aria-label="Subcampo 1" ${admin&&catalogoComentariosDisponible?"":"disabled"}>${opcionesSubcampo1Html(subcampo1Actual)}</select><select id="subcampo2-${fila}" data-fila="${fila}" data-draft-field="subcampo2" aria-label="Subcampo 2" ${admin&&catalogoComentariosDisponible?"":"disabled"}>${opcionesSubcampo2Html(subcampo1Actual,subcampo2Actual)}</select></div><textarea id="comentario-${fila}" data-fila="${fila}" data-draft-field="comentario" placeholder="Comentario administrador" ${admin?"":"readonly"}>${esc(comentarioActual)}</textarea><label class="close-case-check" title="Marcado: cerrar caso (SI). Desmarcado: mantener abierto (NO)."><input id="cierre-${fila}" data-fila="${fila}" data-draft-field="cierre" type="checkbox" ${admin?"":"disabled"} ${cierreActual==="SI"?"checked":""}><span>Cerrar caso</span></label><label class="share-pdv"><input id="visible-pdv-${fila}" data-fila="${fila}" data-draft-field="notificacion" type="checkbox" ${admin?"":"disabled"} ${notificacionActual?"checked":""}><span>Notificar / mostrar al PDV</span></label></td>
       <td class="manager-note-cell">${notaEncargado}</td>
-      <td class="action-cell"><button id="guardar-${fila}" class="small" title="Guardar revisión" aria-label="Guardar revisión de la guía ${esc(x.guia)}" onclick="guardarRevision(${fila})" ${admin?"":"hidden disabled"}>Guardar</button>${admin?"":'<span class="manager-note-help">Solo lectura</span>'}</td>`;
+      <td class="action-cell"><button id="guardar-${fila}" class="small" title="Guardar revisión local" aria-label="Guardar revisión local de la guía ${esc(x.guia)}" onclick="guardarRevision(${fila})" ${admin?"":"hidden disabled"}>Guardar local</button>${x.desktopPendiente?'<span style="display:block;color:#92400e;font-size:10px">Pendiente de publicar</span>':''}${admin?"":'<span class="manager-note-help">Solo lectura</span>'}</td>`;
     return tr;
   }
   function crearCasillaGrupoJerarquia(clase,dataKey,clave,filas,etiqueta,cambiar){
@@ -3938,6 +3938,7 @@ function coincideFiltroResumenIndividual(x,seleccion,contexto){if(!seleccion)ret
     finally{mostrarLoading(false);boton.disabled=false;actualizarBarraSeleccion();}
   }
   function guardarGestionMasiva(){
+    if(guardadoFuentesEnCurso)return toast("Espera a que termine la operación local o publicación.",false);
     if(sesion?.rol!=="ADMINISTRADOR"){toast("Solo el administrador puede aplicar el comentario principal en forma masiva.",false);return;}const seleccion=seleccionActual(),comentario=document.getElementById("bulkComment").value.trim(),cierre=document.getElementById("bulkCierre").checked?"SI":"NO",notificacion=document.getElementById("bulkNotificacion").checked?"SI":"NO",subcampo1=document.getElementById("bulkSubcampo1").value,subcampo2=document.getElementById("bulkSubcampo2").value;
     if((subcampo1||subcampo2)&&!catalogoComentariosDisponible){toast("El catálogo compartido no está disponible. Ejecuta primero el SQL de configuración de comentarios.",false);return;}
     if(!seleccion.length){cerrarGestionMasiva();toast("La selección ya no contiene guías válidas.",false);return;}
@@ -3946,19 +3947,20 @@ function coincideFiltroResumenIndividual(x,seleccion,contexto){if(!seleccion)ret
     cerrarGestionMasiva();mostrarLoading(true,"Actualizando "+seleccion.length+" guías...");
     google.script.run.withSuccessHandler(r=>{
       mostrarLoading(false);const filasActualizadas=new Set((r.actualizados||seleccion).map(x=>Number(x.fila)));
-      guias.forEach(x=>{if(filasActualizadas.has(Number(x.fila))){borradoresRevision.delete(Number(x.fila));x.comentario=r.comentario;x.cerro=r.cierre;x.estado=r.estado;x.fecha=r.fecha;x.comentarioVisiblePDV=Boolean(r.comentarioVisiblePDV);x.subcampo1=subcampo1;x.subcampo2=subcampo2;}});persistirBorradoresRevision();
-      seleccionadas.clear();toast(r.cantidad+" guía"+(r.cantidad===1?" actualizada correctamente.":"s actualizadas correctamente."),true);aplicarFiltrosResumen(true);
+      guias.forEach(x=>{if(filasActualizadas.has(Number(x.fila))){borradoresRevision.delete(Number(x.fila));x.comentario=r.comentario;x.cerro=r.cierre;x.estado=r.estado;x.fecha=r.fecha;x.comentarioVisiblePDV=Boolean(r.comentarioVisiblePDV);x.subcampo1=subcampo1;x.subcampo2=subcampo2;x.desktopPendiente=true;}});guias=window.V16DesktopLocal.overlay(guias);persistirBorradoresRevision();
+      seleccionadas.clear();toast(r.cantidad+" guía(s) guardadas localmente. Pendientes de publicación.",true);aplicarFiltrosResumen(true);
     }).withFailureHandler(manejarError).actualizarRevisionesMasivas(token,{seleccion:seleccion,comentario:comentario,cierre:cierre,notificacion:notificacion,subcampo1:subcampo1,subcampo2:subcampo2,guardarClasificacion:catalogoComentariosDisponible});
   }
 
   function guardarRevision(fila){
+    if(guardadoFuentesEnCurso)return toast("Espera a que termine la operación local o publicación.",false);
     if(sesion?.rol!=="ADMINISTRADOR"){toast("Solo el administrador puede guardar esta revisión.",false);return;}
     const x=guias.find(g=>Number(g.fila)===Number(fila)),admin=sesion?.rol==="ADMINISTRADOR",comentario=admin?document.getElementById("comentario-"+fila).value.trim():String(x?.comentario||""),cierre=document.getElementById("cierre-"+fila).checked?"SI":"NO",comentarioVisiblePDV=document.getElementById("visible-pdv-"+fila).checked,subcampo1=document.getElementById("subcampo1-"+fila).value,subcampo2=document.getElementById("subcampo2-"+fila).value;
     if((subcampo1||subcampo2)&&!catalogoComentariosDisponible){toast("El catálogo compartido no está disponible. Ejecuta primero el SQL de configuración de comentarios.",false);return;}
     if(admin&&!comentario){toast("Ingrese el comentario para guardar la gestión.",false);return;}
-    if(camposEnConflictoRevision(fila).length&&!confirm("El comentario, clasificación, cierre o notificación guardado cambió mientras editabas. ¿Quieres guardar tu borrador y reemplazar ese cambio?"))return;
+    if(camposEnConflictoRevision(fila).length&&!confirm("El comentario, clasificación, cierre o notificación guardado cambió mientras editabas. ¿Quieres conservar tu edición local? Se comprobará la revisión antes de publicar."))return;
     const b=document.getElementById("guardar-"+fila);b.disabled=true;
-    google.script.run.withSuccessHandler(r=>{b.disabled=false;borrarCamposBorradorRevision(fila,["comentario","cierre","notificacion","subcampo1","subcampo2"]);toast(r.comentarioVisiblePDV?"Revisión guardada y comentario visible para el PDV.":"Revisión guardada.",true);if(x){x.comentario=comentario;x.cerro=cierre;x.estado=r.estado;x.fecha=r.fecha;x.comentarioVisiblePDV=Boolean(r.comentarioVisiblePDV);x.subcampo1=subcampo1;x.subcampo2=subcampo2;}abrirRutaGuiaDetalle(fila,true);aplicarFiltrosResumen(true);resaltarGuiaDetalle(fila);}).withFailureHandler(e=>{b.disabled=false;toast(errorTexto(e),false);}).actualizarRevision(token,{fila,guia:x?.guia,comentario,cierre,comentarioVisiblePDV,subcampo1,subcampo2,guardarClasificacion:catalogoComentariosDisponible});
+    google.script.run.withSuccessHandler(r=>{b.disabled=false;borrarCamposBorradorRevision(fila,["comentario","cierre","notificacion","subcampo1","subcampo2"]);toast("Revisión guardada localmente. El PDV todavía no verá el cambio.",true);if(x){x.comentario=comentario;x.cerro=cierre;x.estado=r.estado;x.fecha=r.fecha;x.comentarioVisiblePDV=Boolean(r.comentarioVisiblePDV);x.subcampo1=subcampo1;x.subcampo2=subcampo2;x.desktopPendiente=true;}guias=window.V16DesktopLocal.overlay(guias);abrirRutaGuiaDetalle(fila,true);aplicarFiltrosResumen(true);resaltarGuiaDetalle(fila);}).withFailureHandler(e=>{b.disabled=false;toast(errorTexto(e),false);}).actualizarRevision(token,{fila,guia:x?.guia,comentario,cierre,comentarioVisiblePDV,subcampo1,subcampo2,guardarClasificacion:catalogoComentariosDisponible});
   }
   async function guardarComentarioGestionEncargado(fila){
     const x=guias.find(g=>Number(g.fila)===Number(fila)),el=document.getElementById("comentario-gestion-"+fila),b=document.getElementById("guardar-comentario-gestion-"+fila);if(!x||!el||!b)return;
@@ -4009,7 +4011,7 @@ function limpiarFiltros(){const filtroDescarga=document.getElementById("fDescarg
   function copiarGuia(guia){const texto=String(guia||"").trim();if(!texto){toast("No existe una guía para copiar.",false);return;}if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(texto).then(()=>toast("Guía "+texto+" copiada.",true)).catch(()=>copiarGuiaAlternativo(texto));return;}copiarGuiaAlternativo(texto);}
   function copiarGuiaAlternativo(texto){const campo=document.createElement("textarea");campo.value=texto;campo.setAttribute("readonly","");campo.style.position="fixed";campo.style.opacity="0";document.body.appendChild(campo);campo.select();campo.setSelectionRange(0,texto.length);let copiado=false;try{copiado=document.execCommand("copy");}catch(e){copiado=false;}document.body.removeChild(campo);toast(copiado?"Guía "+texto+" copiada.":"No se pudo copiar la guía.",copiado);}
   function salir(){if(guardadoFuentesEnCurso)return toast('Hay una publicación en curso. Finalízala antes de cerrar sesión.',false);const enlaceCentro=document.getElementById("tabCoberturaCentro");if(enlaceCentro)enlaceCentro.hidden=true;const calendario=document.getElementById("calendarioFrame");if(calendario){calendario.src="about:blank";delete calendario.dataset.loaded;}const t=token,clave=claveBorradoresRevision();try{if(clave)sessionStorage.removeItem(clave);}catch(e){}borradoresRevision.clear();borradoresRevisionUsuario="";limpiarSesion();google.script.run.cerrarSesion(t);mostrarLogin();}
-  function limpiarSesion(){window.GestionDesktopUI?.limpiar();cerrarDetalleSeleccionadoGestion();soloVencenHoyV2=false;actualizarBotonVencenHoyV2();fueraResumenMatrizTrasGuardar=null;invalidarLecturaDescargaPdv();const filtroDescarga=document.getElementById("fDescargaDias");if(filtroDescarga)filtroDescarga.value="";cancelarRegionesFuente();token="";sesion=null;guias=[];filtradas=[];filtradasParaResumenComentario=[];seleccionadas.clear();resumenBase={filas:[],total:{}};resumen={filas:[],total:{}};versionCargaPortal++;for(const id of ["guiasBody","resumenBody","comentarioJerarquiaBody"])document.getElementById(id)?.replaceChildren();reiniciarGuiasFueraResumen();sessionStorage.removeItem("tokenGuiasSupabaseReplica");limpiarArchivoExcel(true);}
+  function limpiarSesion(){window.GestionLocal11UI?.limpiar();window.GestionDesktopUI?.limpiar();cerrarDetalleSeleccionadoGestion();soloVencenHoyV2=false;actualizarBotonVencenHoyV2();fueraResumenMatrizTrasGuardar=null;invalidarLecturaDescargaPdv();const filtroDescarga=document.getElementById("fDescargaDias");if(filtroDescarga)filtroDescarga.value="";cancelarRegionesFuente();token="";sesion=null;guias=[];filtradas=[];filtradasParaResumenComentario=[];seleccionadas.clear();resumenBase={filas:[],total:{}};resumen={filas:[],total:{}};versionCargaPortal++;for(const id of ["guiasBody","resumenBody","comentarioJerarquiaBody"])document.getElementById(id)?.replaceChildren();reiniciarGuiasFueraResumen();sessionStorage.removeItem("tokenGuiasSupabaseReplica");limpiarArchivoExcel(true);}
   function mostrarLoading(si,texto){document.getElementById("loadingText").textContent=texto||"Procesando...";document.getElementById("loading").style.display=si?"flex":"none";}
   function manejarError(e){mostrarLoading(false);const t=errorTexto(e);toast(t,false);if(/sesión|sesion/i.test(t)){limpiarSesion();mostrarLogin();}}
   function toast(texto,ok){const e=document.getElementById("toast");e.textContent=texto;e.className="toast "+(ok?"ok":"bad");e.style.display="block";clearTimeout(e._timer);e._timer=setTimeout(()=>e.style.display="none",4200);}
@@ -4970,4 +4972,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){actualiza
     const height=Number(event.data.height);
     if(Number.isFinite(height)&&height>500&&height<12000)frame.style.height=(height+12)+'px';
   }
-});</script><script src="./brecha-costos.js?v=20261019-modulo-estadisticas-independiente-1"></script><script src="./xlsx-resumen.js?v=20261027-comentario-excel-criticos-v2"></script><script src="./sla-paquetes.js?v=20261029-sla-pdv-local-v1"></script><script src="./desktop-ui.js"></script></body></html>
+});</script><script src="./brecha-costos.js?v=20261019-modulo-estadisticas-independiente-1"></script><script src="./xlsx-resumen.js?v=20261027-comentario-excel-criticos-v2"></script><script src="./sla-paquetes.js?v=20261029-sla-pdv-local-v1"></script><script src="./desktop-ui.js"></script><dialog id="d11Modal" style="border:1px solid #94a3b8;border-radius:12px;width:min(1420px,96vw);max-height:90vh;padding:18px;overflow:auto">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="d11ModalTitle" style="margin:0;color:#193b60">Trabajo local</h2><button class="secondary" onclick="GestionLocal11UI.close()">Cerrar</button></div>
+ <div id="d11ModalBody" style="margin-top:12px"></div>
+</dialog>
+<script src="./desktop-local-ui.js"></script>
+</body></html>

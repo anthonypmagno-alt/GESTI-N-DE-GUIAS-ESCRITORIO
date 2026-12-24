@@ -1,61 +1,48 @@
-# Gestión de Guías V2 · Escritorio 1.0.0 (piloto)
-Base: PENALIDADES-main (8).zip, compilación web V18.36.
+# Gestión de Guías V2 · Escritorio 1.1.0 — publicación manual incremental (piloto)
 
-## Qué contiene
-- Aplicación Windows de 64 bits (Tauri 2 / WebView2). Se conserva la interfaz de Gestión de Guías V2, Consulta desde Excel y Catálogo de comentarios.
-- Lectura de Excel y clasificación inicial/periódica de brecha y cola larga en Web Workers separados; conserva las reglas de V18.36 y el modo automático/pausado. El procesamiento de fuentes que ya tenía un worker en V18.36 se conserva. Si falla la creación de un worker, se conserva el mecanismo web.
-- Búsqueda rápida adicional en el detalle mediante un índice SQLite en memoria (Rust). Escribe un PDV exacto o el inicio del número de guía; permite aplicar las coincidencias al filtro de lista existente. Los otros filtros se mantienen. El índice solo contiene guía y PDV de registros ya autorizados, se invalida al actualizar datos y se limpia al cerrar sesión. No se guarda una base de guías en disco.
-- Misma autenticación Supabase, misma publicación y comentarios, mismas fuentes y RPC existentes. No hay que ejecutar SQL ni desplegar funciones ni sustituir archivos del sitio actual. Se usa la clave pública del cliente, nunca una clave service_role. Se conserva la verificación de publicación existente. El programa necesita internet para iniciar sesión, leer y publicar. Los archivos Excel se leen localmente.
-- Reportes QR, Excel, PDF/ZIP y tarjeta conservados del sitio; QR generado localmente. Se deben comprobar impresión, descarga, portapapeles, publicación y sincronización con una sesión real en Windows antes de usarlo en producción.
-- Alcance de la prueba: solo rol administrador existente. Los demás roles deben usar la plataforma web sin cambios. Otros módulos (Facturación, Penalidades, Cierre, Calendario, Descarga PDV como módulo independiente, etc.) quedan en la web. No se altera el alcance autorizado desde Supabase, el programa no agrega ningún permiso nuevo.
-- Los cálculos operativos siguen en JavaScript en un worker, no se han reescrito en Rust. SQLite optimiza la búsqueda rápida nueva, no todos los filtros existentes. El objetivo de esta primera prueba es mejorar fluidez; no se promete una reducción concreta de tiempo. La publicación sigue dependiendo de conexión, servidor, tamaño de datos y de los lotes actuales.
+Base: Desktop 1.0 / Gestión web V18.36. El SQL se ha diseñado a partir de la definición real de public.v16_call(text,jsonb) aportada por el administrador. No se reemplaza esa RPC ni los archivos del portal web.
 
-## A. Compilar un instalador sin instalar Rust en tu PC (recomendado)
-1. Descomprime el ZIP. Crea un repositorio **privado, vacío y separado** de PENALIDADES en tu cuenta de GitHub, por ejemplo GESTION-GUIAS-ESCRITORIO. No añadas README ni licencia al crear el repositorio.
-2. En PowerShell abierto en la carpeta que contiene package.json, verifica que tienes Git:
-   ```powershell
-   git --version
-   ```
-   Si no se reconoce, instala Git for Windows desde https://git-scm.com/download/win y abre una nueva terminal.
-3. Sube el código completo al nuevo repositorio (incluye .github/workflows; NO subas el ZIP ni los Excel operativos). Sustituye TU-USUARIO por tu usuario real:
-   ```powershell
-   git init
-   git add .
-   git commit -m "Gestion de Guias Escritorio 1.0"
-   git branch -M main
-   git remote add origin https://github.com/TU-USUARIO/GESTION-GUIAS-ESCRITORIO.git
-   git push -u origin main
-   ```
-   Si Git solicita nombre y correo, configura la identidad que usas en GitHub. Si solicita inicio de sesión, completa el acceso mediante Git Credential Manager. Alternativamente usa GitHub Desktop para publicar la carpeta como repositorio privado.
-4. En GitHub, abre Actions → Compilar Gestión de Guías (Windows) → Run workflow → Run workflow (rama main). Si Actions está desactivado, actívalo solo para este repositorio. GitHub compilará en un runner Windows y realizará las pruebas automáticas. No se necesitan secretos de Supabase.
-5. Cuando la ejecución esté en verde, abre su sección Artifacts y descarga Gestion-Guias-Escritorio-Windows. Descomprime el artefacto y ejecuta el archivo *-setup.exe generado por tu repositorio. Se instala para el usuario actual. No desactives la protección de Windows; esta primera compilación no tiene firma de editor. Si una política de la empresa impide ejecutarlo, solicita la autorización de TI o firma de código.
-6. Si hay un error de compilación, conserva el log exacto de la etapa que falló y compártelo para corregirlo. El ZIP contiene código fuente, **no** incluye un .exe ya compilado.
+## Cambios y alcance
+- **Preparar archivos en este equipo**: valida y guarda fuentes optimizadas como borrador en SQLite. No inicia una publicación ni escribe en Supabase. Primera preparación: lee la revisión y fuentes vigentes; luego reutiliza la copia mientras la revisión sea la misma.
+- **Previsualizar borrador local**: procesa todos los archivos en el worker original, reclasifica con el motor V18.36, muestra resumen por PDV, búsqueda local y Excel del detalle provisional. No mezcla las gestiones publicadas con una fuente no publicada. La tabla principal sigue mostrando datos de la revisión publicada (con tus revisiones de comentario locales superpuestas).
+- **Publicar fuentes a Supabase**: compara documentos operativos exactos por guía, catálogo por PDV y filas de cada fuente. Envía altas, cambios y retiros de registros operativos, cambios de catálogo y recetas compactas de filas nuevas/reutilizadas. Si no hay cambios no se publica. Comprueba la revisión base y los totales finales dentro de una transacción. Mantiene el tamaño histórico de 300 entradas por lote. Las filas de fuente existentes se reconstruyen en el servidor; ya no se vuelve a enviar toda la matriz modificada. Si otro administrador publicó, no reemplaza su revisión.
+- **Guardar local** en revisión individual y masiva: conserva comentario administrativo, cierre, visibilidad y clasificación en la cola cifrada. El botón Publicar revisiones guardadas verifica revisiones por guía y clasificaciones. Una nueva RPC aplica gestión y clasificación en una transacción. No reescribe el comentario del encargado. Los conflictos quedan pendientes; nunca se reintenta automáticamente una escritura incierta.
+- Historial de confirmaciones e identificador de solicitud para recuperar una publicación final que sufrió un timeout. Verificar publicación comprueba el registro de confirmación real. Si el envío de bloques se interrumpió, Eliminar carga pendiente descarta SOLO lotes del actor y solicitud; se conservan los borradores locales.
+- Filtro rápido SQLite en memoria de V1.0 se conserva. El espacio persistente de trabajo es SQLite con datos cifrados por Windows DPAPI de la cuenta de Windows; las matrices y borradores no quedan en texto claro dentro de SQLite. La sesión Auth del cliente mantiene el comportamiento anterior. No hay login offline ni servicio de sincronización automática; requiere iniciar sesión online. Usa una cuenta Windows propia, no compartida. La copia local queda en el directorio local de la app y puede contener información operativa sensible; no subirla a GitHub. Mantén protegido el acceso al equipo. No se guardan contraseñas ni JWT en el nuevo espacio de trabajo.
+- Se conservan las columnas operativas que ya usaba V18.36. No se eliminan más columnas compartidas, ni se reestructura la base histórica. El servidor sigue almacenando la fuente consolidada optimizada: las matrices modificadas se reconstruyen y se reescriben completas en el servidor, pero no se transfieren completas desde el escritorio. La primera lectura del snapshot puede ser pesada; después se reutiliza la base local si no hubo otra publicación. Los registros operativos caídos del conjunto se retiran de records como en el flujo antiguo, no se borra management ni la tabla de comentarios del encargado.
+- Otros módulos y configuraciones (incluida Consulta desde Excel compartida, catálogo y comentarios de resumen) conservan sus acciones explícitas originales; este flujo manual corresponde a las fuentes operativas de Gestión V2 y a revisiones administrativas de guías. No se han migrado todos los filtros a SQLite. Usuarios web siguen con los permisos anteriores. No se modifica Facturación, Penalidades, Cierre, ni el portal.
+- La optimización depende de qué cambie entre cargas. Si se renuevan todos los datos, se transmitirán todas las filas/documentos necesarios. No se reduce necesariamente el almacenamiento en Supabase ni se garantiza una velocidad específica.
 
-## B. Compilar desde tu propia PC (alternativa)
-Requiere Windows 10/11 x64, Node.js LTS (ya tenías Node/npm), Microsoft C++ Build Tools con "Desktop development with C++" y Windows SDK, Rust estable MSVC y WebView2 Runtime.
-- Documentación oficial: https://v2.tauri.app/start/prerequisites/
-- Instala Rust desde https://rustup.rs/ y abre PowerShell de nuevo. Ejecuta:
-   ```powershell
-   rustc --version
-   cargo --version
-   npm.cmd --version
-   npm.cmd install
-   npm.cmd test
-   cargo test --manifest-path src-tauri/Cargo.toml
-   npm.cmd run build:windows
-   ```
-   El instalador queda en src-tauri/target/release/bundle/nsis/.
-   También puedes ejecutar COMPILAR_WINDOWS.cmd después de instalar los requisitos.
-- No uses npm global ni cambies la política de ejecución de PowerShell. La aplicación usa dependencias semver de Tauri 2; la primera compilación generará locks de npm/Cargo, conviene incorporarlos al repositorio después de la primera compilación exitosa para fijar las versiones.
+## 1. Instalar el SQL (una sola vez)
+Primero verifica que no exista una publicación pendiente en Desktop 1.0 o web. Conserva un respaldo de la base/funciones antes de instalar.
+En Supabase (proyecto akultekodxqmmfchxviq) → SQL Editor, nueva consulta:
+1. Copia y ejecuta TODO el archivo sql/13_DESKTOP_PUBLICACION_INCREMENTAL.sql. La instalación está envuelta en BEGIN/COMMIT; verifica el esquema existente y crea solo cinco RPC públicas nuevas, dos helpers privados y un registro de confirmaciones. No publica, modifica o elimina datos operativos.
+2. Ejecuta sql/14_VERIFICAR_DESKTOP.sql. Deben verse cinco funciones, con security_definer=true, autenticado=true y anonimo=false. Cada una verifica el administrador activo en base de datos antes de actuar. No invoques manualmente las RPC de escritura desde SQL Editor.
+3. Si hay error, no continúes con la publicación; comparte el error completo. No ejecutes ALTER de columnas ni borres tablas para solucionarlo. No se necesitan claves service_role ni desplegar Edge Functions.
 
-## C. Prueba controlada
-1. Entra con tu usuario administrador actual. Comprueba que el resumen y los totales coinciden con la edición web en el mismo momento y con las mismas fuentes.
-2. Desde Actualizar comprueba que los datos compartidos se leen correctamente. Prueba diferentes celdas del resumen. Busca en el panel SQLite; verifica el resultado por guía, PDV y combinación.
-3. Prueba una selección pequeña: descargar Excel, generar PDF/ZIP por PDV, tarjeta y copia al portapapeles. Verifica sus filtros y los QR.
-4. Lee un archivo de Exportación y uno de Tracking (idealmente 14.000 y 2.000 guías). Compara tiempo de lectura, selección de celdas y respuesta mientras está activo el cálculo automático. Prueba Pausar/Recalcular.
-5. **No publiques nuevos datos solo para probar.** La publicación usa el mismo proyecto operativo y es real. Cuando corresponda una actualización real, prepara las fuentes, revisa la previsualización, confirma una sola publicación y verifica desde un navegador con una cuenta de Encargado/PDV que tiene acceso a los casos. Verifica también los comentarios.
-6. Si cierras sesión o desinstalas el piloto, la plataforma web sigue disponible. La desinstalación no revierte publicaciones realizadas en Supabase.
+## 2. Actualizar el proyecto de escritorio
+Usa el MISMO repositorio privado de escritorio que creaste para la V1.0, no el repositorio del sitio PENALIDADES.
+- Descomprime el ZIP en otra carpeta.
+- Copia todos los contenidos internos (web, src-tauri, tests, sql, .github, package.json, etc.) dentro de la carpeta local V1.0 que ya tiene .git. Reemplaza los archivos coincidentes; no borres .git. No copies datos operativos ni archivos .exe al repositorio.
+- Desde PowerShell de esa carpeta:
+```powershell
+git status
+git add .
+git commit -m "Desktop 1.1 - publicacion incremental y SQLite local"
+git push
+```
+- En GitHub → Actions → Compilar Gestión de Guías (Windows) → Run workflow → main. Descarga el artefacto cuando finalice en verde, extrae e instala el nuevo setup.exe. Conserva la V1.0 si necesitas volver atrás. El instalador no está incluido en el ZIP: debe compilarse en Windows con GitHub Actions o el script COMPILAR_WINDOWS.cmd tras instalar los requisitos Tauri 2 / Rust / C++ Build Tools / Node LTS.
+- No desactives protecciones de Windows; el instalador piloto no tiene firma de editor. Requiere autorización de TI si la política lo impide.
 
-## D. Estado de pruebas
-- Probado aquí: sintaxis de scripts, comparación de clasificación en un entorno JavaScript simulado con la V18.36 original (14.000 guías sintéticas y 2.000 casos de Tracking), múltiples roles; igualdad de lectura de 14.000 filas de Exportación, 2.000 de Tracking, catálogo y despachos; casos inválidos; un Excel real ya aportado de 8.250 filas (datos no incluidos). SQL del índice probado directamente en SQLite con 14.000 guías, consultas parametrizadas y selección mediante índices.
-- Pendiente: compilación real Windows / Rust, ejecución de pruebas Rust, instalación, inicio de sesión en vivo, publicación real, impresión y descargas en WebView2, medición comparativa del rendimiento. No se han modificado registros en producción ni publicado en GitHub. Es una primera edición para validar, no una sustitución automática del portal.
+## 3. Prueba controlada (antes de usar datos reales)
+1. Entra con tu administrador. Compara la vista publicada con la web.
+2. Prepara los mismos Excel ya publicados. Comprueba el panel de cambios, cierra y abre el programa, verifica que se conservó el borrador. Si hay diferencias de formato o tiempo, revisa por qué; no publiques una carga de prueba solo para medir.
+3. Abre la previsualización local y compara sus totales, PDV y filtros.
+4. En un proyecto de pruebas, publica una carga con una guía nueva, otra modificada y otra retirada. Comprueba que la web y los módulos que consumen fuentes sigan mostrando el conjunto correcto y que los comentarios de gestión se conservaron. Prueba otra publicación idéntica: debe omitirse. Prueba revisión base obsoleta desde dos sesiones.
+5. Prueba comentario individual y masivo: Guarda local, verifica que no cambió en web, publica revisiones y verifica su recepción. Prueba conflicto con otra revisión guardada en web; debe rechazarse sin sobrescribir. Comprueba que comentario del encargado se conserva.
+6. Si falla o se corta la publicación final, usa Verificar publicación, luego Reintentar SOLO publicación si corresponde. Si se interrumpieron los bloques, Eliminar carga pendiente conserva los borradores. No repitas automáticamente una escritura.
+
+## Estado de validación
+- Comparación JS original de 14.000 guías y 2.000 casos Tracking; lectura, clasificación y conservación de las reglas de V18.36. Simulación de 14.000 registros: 800 modificaciones, una alta y una retirada, 802 operaciones de registros, 801 filas de fuente literales y 13.200 reutilizadas (incluye encabezado). JSON de prueba de registros+fuente: 2.025.374 a 155.203 bytes (~92,3% menos, sin cabeceras HTTP). No es una medición real.
+- Pruebas simuladas de reconstrucción exacta, duplicados/orden, no-op, bloqueo de revisión, persistencia y aislamiento lógico de cuentas, cola de revisiones y timeout sin repetición. Sintaxis JavaScript, JSON y delimitadores SQL comprobados.
+- **Pendiente**: ejecutar el SQL en PostgreSQL/Supabase de pruebas, compilar Windows/Rust y ejecutar pruebas DPAPI nativas, probar sesión real, descargas, publicación, usuarios y medir el rendimiento. No se ejecutó SQL ni se cambió ninguna fila en el proyecto real. La definición que compartió el administrador permite construir el contrato, pero no sustituye la prueba real de esquema y permisos. Trata esta versión como piloto.

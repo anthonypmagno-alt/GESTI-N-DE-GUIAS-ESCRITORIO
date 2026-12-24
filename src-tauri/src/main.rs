@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod workspace;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::{sync::Mutex, time::Instant};
@@ -110,7 +111,7 @@ fn limpiar_indice(app:AppHandle,generation:u64)->Result<(),String>{
 fn main(){
     tauri::Builder::default()
         .manage(IndexState::default())
-        .invoke_handler(tauri::generate_handler![indexar_guias,buscar_guias,limpiar_indice])
+        .invoke_handler(tauri::generate_handler![indexar_guias,buscar_guias,limpiar_indice,workspace::workspace_leer,workspace::workspace_guardar])
         .setup(|app|{
             tauri::WebviewWindowBuilder::new(app,"main",tauri::WebviewUrl::App("gestion-v2.html".into()))
               .title("Gestión de Guías V2 | Escritorio")

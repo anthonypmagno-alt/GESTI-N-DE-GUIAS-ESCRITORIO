@@ -26,6 +26,7 @@
     });
   }
   window.GestionDesktopWorkers = {
+    plan: (datos,vigente) => ejecutar("./desktop-plan-worker.js",datos,[],vigente),
     clasificar: (datos, vigente) => ejecutar("./clasificacion-desktop-worker.js",datos,[],vigente),
     async leerExcel(archivo,usarFormatoVisible,tipo) {
       const bytes = await archivo.arrayBuffer();

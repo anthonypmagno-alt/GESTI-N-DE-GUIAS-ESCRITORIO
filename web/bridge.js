@@ -654,7 +654,7 @@ function v16ModuleRequirement(operation,args){
   return null;
 }
 
-var $l=window.V16_CONFIG,po=Lu($l.url,$l.key,{auth:{storageKey:"v16-replica-auth"}}),kp=_p(po),Bc=["PDV LISTA","EXPORTACION GUIAS","DESPACHOS AYER","TRACK BREAK","COLA LARGA"],Ut,La=[],Ua=null,Xl=null,ti=new Map,Lc=null,ha=fo();async function ra(e,t={}){let{data:r,error:a}=await po.rpc("v16_call",{method:e,payload:t});if(a)throw new Error(a.message);return r}function Kl(){let e=Ut.perfil;return{ok:!0,token:"supabase",usuario:e.rol==="PDV"?e.pdvs[0]:e.usuario,rol:e.rol,area:e.areas.join(", "),region:e.regiones.join(", "),pagina:e.rol==="PDV"?"pdv":"encargado"}}function n4(){ha.setSources({"PDV LISTA":[["NOMBRE SIMPLE","NOMBRE.SIMPLE2","\xC1rea \u533A\u57DF1","Regi\xF3n","ENCARGADO"],...Ut.catalogo.map(e=>[e.pdv,"",e.area,e.region,e.encargado])],"DESPACHOS AYER":[["NOMBRE SIMPLE","DESPACHOS AYER"],...Ut.catalogo.map(e=>[e.pdv,e.despachos])]}),ha.setComments(Object.fromEntries(Ut.comentarios.map(e=>[e.pdv,e])))}async function Ba(){return Ut=await ra("inicio"),kp.setContext(Ut.perfil,Ut.catalogo),n4(),await v16RefreshModulePermissions(false),Kl()}function Uc(){return Object.fromEntries(["pdv","envio","despachos","brecha","colaLarga"].map((e,t)=>[e,{fuente:Bc[t],...Ut.fuentes[Bc[t]]||{}}]))}function Wl(){return{fecha:Ut.meta.fecha,usuario:Ut.meta.usuario,revision:Ut.meta.revision}}function Zc(e,t){return String(e||"").trim().toUpperCase()+"|"+String(t||"").trim().toUpperCase()}async function listarComentariosGestionEncargadoV16(){let e=[],t="",r="";for(;;){let{data:a,error:n}=await po.rpc("v16_gestion_v2_listar_comentarios_encargado",{p_despues_guia:t,p_despues_pdv:r,p_limite:1000});if(n)throw new Error(n.message);let i=Array.isArray(a)?a:Array.isArray(a?.comentarios)?a.comentarios:[];e.push(...i);if(i.length<1000)break;let s=i[i.length-1];t=String(s.guia||"");r=String(s.pdv||"")}return e}async function i4(){let e=await Ba(),revisionLectura=Ut.meta.revision,t=[];if(window.GESTION_DESKTOP&&e.rol!=="ADMINISTRADOR")throw new Error("Sesión de administrador requerida.");for(;;){let n=await ra("detalle",{despues:t.at(-1)?.guia||""});if(t.push(...n),n.length<1e3)break}if((await ra("inicio")).meta.revision!==revisionLectura||Ut?.meta?.revision!==revisionLectura)throw new Error("Se actualizaron las fuentes mientras cargaba. Pulse Actualizar nuevamente.");La=t.map((n,i)=>({...n,fila:i+2}));let comentariosGestionEncargadoDisponible=!1,errorComentariosGestionEncargado="";if(["ADMINISTRADOR","ENCARGADO"].includes(e.rol))try{let n=await listarComentariosGestionEncargadoV16(),i=new Map(n.map(s=>[Zc(s.guia,s.pdv),s]));La.forEach(s=>{let o=i.get(Zc(s.guia,s.pdv));s.comentarioGestionEncargado=String(o?.comentario||"");s.comentarioGestionActualizadoEn=o?.actualizado_en||null});comentariosGestionEncargadoDisponible=!0}catch(n){errorComentariosGestionEncargado=n?.message||String(n)}let resultadoDesktop=null;if(window.V16_GESTION_V2&&window.GestionDesktopWorkers){const origen=La,contexto=Ut,vigente=()=>La===origen&&Ut===contexto;try{resultadoDesktop=await desktopClasificarV2(origen,contexto,Date.now(),e,vigente)}catch(err){if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");console.warn("Motor de escritorio no disponible; se utiliza el cálculo web.",err)}if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");}let a=window.V16_GESTION_V2?(resultadoDesktop||uo(La,Date.now(),e)):{guias:La.filter(x=>(!Array.isArray(x.colaV2)||!x.colaV2.some(c=>c.sinCatalogo)||x.casosResumen?.length)&&!(e.rol!=="ADMINISTRADOR"&&metaPuntoColaV2(x.pdv)?.soloAdmin&&/^JUNIN[. -]?CEDIS$/.test(ha.pdvKey(x.pdv))))};return{sesion:e,guias:structuredClone(a.guias),v2:a.sinEntrada===void 0?null:{sinEntrada:a.sinEntrada,sinEstado:a.sinEstado,sinFechaTrackBreak:a.sinFechaTrackBreak,calculadoEn:a.calculadoEn},resumen:a.resumen||ha.summary(a.guias,{},e),fuentes:e.rol==="ADMINISTRADOR"?Uc():null,ultimoGuardado:Wl(),comentariosGestionEncargadoDisponible,errorComentariosGestionEncargado}}async function wp(){if(Ua)return;await Ba();let e=Ut.meta.revision,t={};for(let a of Object.keys(Ut.fuentes)){let n=[];for(;;){let i=await ra("source",{nombre:a,offset:n.length});if(n.push(...i),i.length<1e3)break}t[a]=n}if((await ra("inicio")).meta.revision!==e)throw new Error("Las fuentes cambiaron. Reintente la carga.");Ua=t,Xl=e}function v16AvisoCarga(etapa,hechos=0,total=0){try{window.dispatchEvent(new CustomEvent("v16-carga-progreso",{detail:{etapa,hechos,total}}))}catch(_){}}
+var $l=window.V16_CONFIG,po=Lu($l.url,$l.key,{auth:{storageKey:"v16-replica-auth"}}),kp=_p(po),Bc=["PDV LISTA","EXPORTACION GUIAS","DESPACHOS AYER","TRACK BREAK","COLA LARGA"],Ut,La=[],Ua=null,Xl=null,ti=new Map,Lc=null,ha=fo();async function ra(e,t={}){let{data:r,error:a}=await po.rpc("v16_call",{method:e,payload:t});if(a)throw new Error(a.message);return r}function Kl(){let e=Ut.perfil;return{ok:!0,token:"supabase",usuario:e.rol==="PDV"?e.pdvs[0]:e.usuario,rol:e.rol,area:e.areas.join(", "),region:e.regiones.join(", "),pagina:e.rol==="PDV"?"pdv":"encargado"}}function n4(){ha.setSources({"PDV LISTA":[["NOMBRE SIMPLE","NOMBRE.SIMPLE2","\xC1rea \u533A\u57DF1","Regi\xF3n","ENCARGADO"],...Ut.catalogo.map(e=>[e.pdv,"",e.area,e.region,e.encargado])],"DESPACHOS AYER":[["NOMBRE SIMPLE","DESPACHOS AYER"],...Ut.catalogo.map(e=>[e.pdv,e.despachos])]}),ha.setComments(Object.fromEntries(Ut.comentarios.map(e=>[e.pdv,e])))}async function Ba(){return Ut=await ra("inicio"),kp.setContext(Ut.perfil,Ut.catalogo),n4(),await v16RefreshModulePermissions(false),Kl()}function Uc(){return Object.fromEntries(["pdv","envio","despachos","brecha","colaLarga"].map((e,t)=>[e,{fuente:Bc[t],...Ut.fuentes[Bc[t]]||{}}]))}function Wl(){return{fecha:Ut.meta.fecha,usuario:Ut.meta.usuario,revision:Ut.meta.revision}}function Zc(e,t){return String(e||"").trim().toUpperCase()+"|"+String(t||"").trim().toUpperCase()}async function listarComentariosGestionEncargadoV16(){let e=[],t="",r="";for(;;){let{data:a,error:n}=await po.rpc("v16_gestion_v2_listar_comentarios_encargado",{p_despues_guia:t,p_despues_pdv:r,p_limite:1000});if(n)throw new Error(n.message);let i=Array.isArray(a)?a:Array.isArray(a?.comentarios)?a.comentarios:[];e.push(...i);if(i.length<1000)break;let s=i[i.length-1];t=String(s.guia||"");r=String(s.pdv||"")}return e}async function i4(){let e=await Ba(),revisionLectura=Ut.meta.revision,t=[];if(window.GESTION_DESKTOP&&e.rol!=="ADMINISTRADOR")throw new Error("Sesión de administrador requerida.");for(;;){let n=await ra("detalle",{despues:t.at(-1)?.guia||""});if(t.push(...n),n.length<1e3)break}if((await ra("inicio")).meta.revision!==revisionLectura||Ut?.meta?.revision!==revisionLectura)throw new Error("Se actualizaron las fuentes mientras cargaba. Pulse Actualizar nuevamente.");La=t.map((n,i)=>({...n,fila:i+2}));let comentariosGestionEncargadoDisponible=!1,errorComentariosGestionEncargado="";if(["ADMINISTRADOR","ENCARGADO"].includes(e.rol))try{let n=await listarComentariosGestionEncargadoV16(),i=new Map(n.map(s=>[Zc(s.guia,s.pdv),s]));La.forEach(s=>{let o=i.get(Zc(s.guia,s.pdv));s.comentarioGestionEncargado=String(o?.comentario||"");s.comentarioGestionActualizadoEn=o?.actualizado_en||null});comentariosGestionEncargadoDisponible=!0}catch(n){errorComentariosGestionEncargado=n?.message||String(n)}let resultadoDesktop=null;if(window.V16_GESTION_V2&&window.GestionDesktopWorkers){const origen=La,contexto=Ut,vigente=()=>La===origen&&Ut===contexto;try{resultadoDesktop=await desktopClasificarV2(origen,contexto,Date.now(),e,vigente)}catch(err){if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");console.warn("Motor de escritorio no disponible; se utiliza el cálculo web.",err)}if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");}let a=window.V16_GESTION_V2?(resultadoDesktop||uo(La,Date.now(),e)):{guias:La.filter(x=>(!Array.isArray(x.colaV2)||!x.colaV2.some(c=>c.sinCatalogo)||x.casosResumen?.length)&&!(e.rol!=="ADMINISTRADOR"&&metaPuntoColaV2(x.pdv)?.soloAdmin&&/^JUNIN[. -]?CEDIS$/.test(ha.pdvKey(x.pdv))))};return{sesion:e,guias:structuredClone(d11Overlay(a.guias)),v2:a.sinEntrada===void 0?null:{sinEntrada:a.sinEntrada,sinEstado:a.sinEstado,sinFechaTrackBreak:a.sinFechaTrackBreak,calculadoEn:a.calculadoEn},resumen:a.resumen||ha.summary(a.guias,{},e),fuentes:e.rol==="ADMINISTRADOR"?Uc():null,ultimoGuardado:Wl(),comentariosGestionEncargadoDisponible,errorComentariosGestionEncargado}}async function wp(){return d11Prepare()}function v16AvisoCarga(etapa,hechos=0,total=0){try{window.dispatchEvent(new CustomEvent("v16-carga-progreso",{detail:{etapa,hechos,total}}))}catch(_){}}
 async function ho(e,t,r={},a=Ut.meta.revision){
   // Contrato de public.v16_call(action="bloque"): el servidor delimita el índice
   // de cada bloque usando el lote histórico de 300 registros. V7 usaba lotes de
@@ -685,7 +685,7 @@ async function ho(e,t,r={},a=Ut.meta.revision){
   for(let[s,o]of ti)n.push(await ho("fuente",Ua[s],{nombre:s,meta:o},e));
   let i=Lc?{migracion:await ho("migracion",Lc,{},e)}:{};
   const datosPublicacion={base:e,registros:r,catalogo:a,fuentes:n,...i};
-  v16GuardarPublicacionPendiente(datosPublicacion);
+  await d11Pending(datosPublicacion);
   v16AvisoCarga("Publicando fuentes y registros",0,1);
   try{await ra("publicar",datosPublicacion)}
   catch(err){throw new Error("Publicación final (Supabase): "+(err?.message||err)+". Los bloques preparados se conservaron en esta pestaña: usa Verificar estado y, si sigue pendiente, Reintentar SOLO publicación. No vuelvas a cargar los Excel.")}
@@ -719,6 +719,7 @@ function v16QuitarPublicacionPendiente(){
 let v16ReintentoPublicacionEnCurso=false;
 let v16DescartePublicacionEnCurso=false;
 async function v16EstadoPublicacionPendiente(){
+  if(d11State()?.pending?.payload?.protocol==='desktop11')return d11CheckPending();
   const pendiente=v16ObtenerPublicacionPendiente();
   if(!pendiente)return {estado:"sin_pendiente",mensaje:"No hay una publicación V9 pendiente en esta pestaña. Los bloques de la versión V8 no pueden recuperarse desde el navegador."};
   const actual=await ra("inicio");
@@ -733,9 +734,10 @@ async function v16EstadoPublicacionPendiente(){
   return {estado:"pendiente",revision,mensaje:"Los bloques siguen pendientes. Revisión "+revision+" sin cambios. Puedes intentar solo la publicación; no es necesario volver a subir los Excel."};
 }
 window.V16PublicacionV9={
-  hayPendiente:()=>!!v16ObtenerPublicacionPendiente(),
+  hayPendiente:()=>!!d11State()?.pending||!!v16ObtenerPublicacionPendiente(),
   verificar:v16EstadoPublicacionPendiente,
   async descartar(){
+    if(d11State()?.pending?.payload?.protocol==="desktop11")return d11DiscardIncremental();
     if(v16ReintentoPublicacionEnCurso || v16DescartePublicacionEnCurso)throw new Error('Hay una acción de publicación en curso. No se puede eliminar todavía.');
     v16DescartePublicacionEnCurso=true;
     try{
@@ -757,7 +759,9 @@ window.V16PublicacionV9={
         throw new Error(error.message||'Supabase rechazó la eliminación.');
       }
       if(!data?.ok)throw new Error('Supabase no confirmó la eliminación de lotes.');
+      await d11Store().cambiar('fuentes',s=>({...s,pending:null}));
       v16QuitarPublicacionPendiente();
+      d11Notify();
       ti.clear();Ua=null;Lc=null;
       v16AvisoCarga('Carga pendiente eliminada',1,1);
       return {estado:'descartada',eliminados:Number(data.eliminados||0),mensaje:'Carga pendiente eliminada. Supabase descartó '+Number(data.eliminados||0)+' lote(s) temporales. La información ya publicada se conserva. Puedes seleccionar otra vez los Excel.'};
@@ -771,6 +775,7 @@ window.V16PublicacionV9={
     return {revision,fecha:String(actual?.meta?.fecha||""),usuario:String(actual?.meta?.usuario||""),filas:Number(envio?.filas||0),archivo:String(envio?.archivo||"")};
   },
   async reintentar(){
+    if(d11State()?.pending?.payload?.protocol==="desktop11")return d11RetryIncremental();
     if(v16ReintentoPublicacionEnCurso)throw new Error("Ya se está intentando publicar. No pulses nuevamente.");
     v16ReintentoPublicacionEnCurso=true;
     try{
@@ -780,6 +785,7 @@ window.V16PublicacionV9={
       if(!registro)throw new Error("No quedan identificadores de lotes para publicar.");
       v16AvisoCarga("Reintentando solo publicación (sin transferencia de Excel)",0,1);
       await ra("publicar",registro.payload);
+      await d11Confirmed(null);
       v16QuitarPublicacionPendiente();
       ti.clear();Ua=null;Lc=null;
       v16AvisoCarga("Publicación confirmada",1,1);
@@ -790,7 +796,7 @@ window.V16PublicacionV9={
     }finally{v16ReintentoPublicacionEnCurso=false}
   }
 };
-function yp(e){let t=ha.pdvKey(e),r=Ut.catalogo.filter(n=>ha.pdvKey(n.pdv)===t);if(r.length===1)return r[0];let a=Ut.catalogo.filter(n=>Array.isArray(n.aliases)&&n.aliases.includes(t));return a.length===1?a[0]:null}function Ep(e,t){return!t?.length||t.map(ha.norm).includes(ha.norm(e.region)||"SIN REGION")}async function Pc(e,t=!1){if(!t&&Ut?.perfil?.rol!=="ADMINISTRADOR")throw new Error("Solo el administrador puede guardar la revisión principal.");let a=(e.seleccion||[{fila:e.fila,guia:e.guia}]).map(c=>{let l=La.find(f=>Number(f.fila)===Number(c.fila)&&f.guia===c.guia)||La.find(f=>f.guia===c.guia&&(!c.pdv||f.pdv===c.pdv))||La.find(f=>f.guia===c.guia);if(!l)throw new Error("Guía no disponible. Actualice la tabla.");return l}),n=t?e.observacion:e.comentario;if(t&&Ut.perfil.rol==="PDV")throw new Error("Los PDV ya no pueden registrar comentarios.");if(!t&&Ut.perfil.rol==="ENCARGADO"&&a.some(c=>String(n||"")!==String(c.comentario||"")))throw new Error("Solo el administrador puede editar el comentario principal.");let i=!!(e.comentarioVisiblePDV||e.notificacion===!0||e.notificacion==="SI"),s=await ra("gestionar",{seleccion:a.map(c=>({guia:c.guia,revision:c.gestionRevision})),texto:n,cierre:e.cierre,visible:i}),o=t?{observacionPDV:n,fechaPDV:s.fechaPDV}:{comentario:n,cerro:e.cierre,estado:e.cierre==="SI"?"FINALIZADO":"EN PROCESO",fecha:s.fecha,comentarioVisiblePDV:i};a.forEach(c=>Object.assign(c,o,{gestionRevision:c.gestionRevision+1}));if(!t&&e.guardarClasificacion===!0){let r=String(e.subcampo1||""),d=String(e.subcampo2||""),u=a.map(c=>({guia:c.guia,pdv:c.pdv,area:c.area,region:c.region,subcampo1:r,subcampo2:d})),h=0;for(let m=0;m<u.length;m+=500){let{error:g}=await po.rpc("v16_gestion_v2_comentarios",{accion:"guardar_clasificaciones",payload:{registros:u.slice(m,m+500)}});if(g)throw new Error("El comentario se guardó, pero la clasificación solo se confirmó para "+h+" de "+u.length+" guías. Reintenta la gestión. "+g.message);h+=Math.min(500,u.length-m)}a.forEach(c=>Object.assign(c,{subcampo1:r,subcampo2:d}));o.subcampo1=r;o.subcampo2=d}return a.forEach(c=>Object.assign(c,o)),{...s,...o,observacion:n,cierre:e.cierre,filas:a.map(c=>c.fila),cantidad:a.length,actualizadas:a.length}}window.refrescarGestionV2=()=>{let e=uo(La);return{...e,resumen:ha.summary(e.guias,{},Kl())}};
+function yp(e){let t=ha.pdvKey(e),r=Ut.catalogo.filter(n=>ha.pdvKey(n.pdv)===t);if(r.length===1)return r[0];let a=Ut.catalogo.filter(n=>Array.isArray(n.aliases)&&n.aliases.includes(t));return a.length===1?a[0]:null}function Ep(e,t){return!t?.length||t.map(ha.norm).includes(ha.norm(e.region)||"SIN REGION")}async function PcRemoto(e,t=!1){if(!t&&Ut?.perfil?.rol!=="ADMINISTRADOR")throw new Error("Solo el administrador puede guardar la revisión principal.");let a=(e.seleccion||[{fila:e.fila,guia:e.guia}]).map(c=>{let l=La.find(f=>Number(f.fila)===Number(c.fila)&&f.guia===c.guia)||La.find(f=>f.guia===c.guia&&(!c.pdv||f.pdv===c.pdv))||La.find(f=>f.guia===c.guia);if(!l)throw new Error("Guía no disponible. Actualice la tabla.");return l}),n=t?e.observacion:e.comentario;if(t&&Ut.perfil.rol==="PDV")throw new Error("Los PDV ya no pueden registrar comentarios.");if(!t&&Ut.perfil.rol==="ENCARGADO"&&a.some(c=>String(n||"")!==String(c.comentario||"")))throw new Error("Solo el administrador puede editar el comentario principal.");let i=!!(e.comentarioVisiblePDV||e.notificacion===!0||e.notificacion==="SI"),s=await ra("gestionar",{seleccion:a.map(c=>({guia:c.guia,revision:c.gestionRevision})),texto:n,cierre:e.cierre,visible:i}),o=t?{observacionPDV:n,fechaPDV:s.fechaPDV}:{comentario:n,cerro:e.cierre,estado:e.cierre==="SI"?"FINALIZADO":"EN PROCESO",fecha:s.fecha,comentarioVisiblePDV:i};a.forEach(c=>Object.assign(c,o,{gestionRevision:c.gestionRevision+1}));if(!t&&e.guardarClasificacion===!0){let r=String(e.subcampo1||""),d=String(e.subcampo2||""),u=a.map(c=>({guia:c.guia,pdv:c.pdv,area:c.area,region:c.region,subcampo1:r,subcampo2:d})),h=0;for(let m=0;m<u.length;m+=500){let{error:g}=await po.rpc("v16_gestion_v2_comentarios",{accion:"guardar_clasificaciones",payload:{registros:u.slice(m,m+500)}});if(g)throw new Error("El comentario se guardó, pero la clasificación solo se confirmó para "+h+" de "+u.length+" guías. Reintenta la gestión. "+g.message);h+=Math.min(500,u.length-m)}a.forEach(c=>Object.assign(c,{subcampo1:r,subcampo2:d}));o.subcampo1=r;o.subcampo2=d}return a.forEach(c=>Object.assign(c,o)),{...s,...o,observacion:n,cierre:e.cierre,filas:a.map(c=>c.fila),cantidad:a.length,actualizadas:a.length}}window.refrescarGestionV2=()=>{let e=uo(La);return{...e,resumen:ha.summary(e.guias,{},Kl())}};
 // V18.36: cálculo cooperativo, con reloj y permisos consistentes durante toda la pasada.
 // Solo Gestión V2 utiliza el nuevo método. Los demás portales conservan la API existente.
 window.refrescarGestionV2Async=async(puedeContinuar=()=>true)=>{
@@ -798,7 +804,7 @@ window.refrescarGestionV2Async=async(puedeContinuar=()=>true)=>{
  const perfil=Kl(),ahora=Date.now(),memo={meta:new Map(),permitidos:new WeakMap()},resultado={guias:[],sinEntrada:0,sinEstado:0,sinFechaTrackBreak:0,calculadoEn:ahora};
  const vigente=()=>La===origen&&Ut===contexto&&puedeContinuar();
  if(window.GestionDesktopWorkers){
-  try{const r=await desktopClasificarV2(origen,contexto,ahora,perfil,vigente);if(!vigente())return null;if(r)return r;}
+  try{const r=await desktopClasificarV2(origen,contexto,ahora,perfil,vigente);if(!vigente())return null;if(r)return {...r,guias:d11Overlay(r.guias)};}
   catch(err){if(!vigente())return null;console.warn("Cálculo aislado no disponible; usando lotes cooperativos.",err);}
  }
  for(let i=0;i<origen.length;i+=160){
@@ -815,7 +821,7 @@ window.refrescarGestionV2Async=async(puedeContinuar=()=>true)=>{
  const porFila=new Map(origen.map(x=>[x.fila,x]));
  resultado.guias=resultado.guias.map(x=>({...porFila.get(x.fila),colaV2:x.colaV2,casosResumen:x.casosResumen,tipo:x.tipo,v2HorasEntrada:x.v2HorasEntrada,v2HorasBrecha:x.v2HorasBrecha}));
  if(!vigente())return null;
- return {...resultado,resumen:ha.summary(resultado.guias,{},perfil)};
+ return {...resultado,guias:d11Overlay(resultado.guias),resumen:ha.summary(resultado.guias,{},perfil)};
 };
 function Sp(e,t){let r,a=e.length;if(t==="Detalle_guias"){let i=["guia","encargado","pdv","dpto","prov","dsto","area","fecha","estado","tipo","comentario","cerro","ultimaOperacion","tipoEscaneoReciente","comentarioGestionEncargado","comentarioGestionActualizadoEn"],s=["GUIAS A REVISAR","ENCARGADO","PDV","DEPARTAMENTO","PROVINCIA","DISTRITO","AREA ASIGNADA","FECHA Y HORA DE REVISI\xD3N","ESTADO DE REVISI\xD3N","TIPO DE REVISI\xD3N","COMENTARIO","SE CERRO EL CASO?","\xDALTIMA FECHA Y HORA DE OPERACI\xD3N","TIPO DE ESCANEO M\xC1S RECIENTE","COMENTARIO DE GESTI\xD3N \xB7 ENCARGADO","FECHA DEL COMENTARIO DE GESTI\xD3N"];r=xn.aoa_to_sheet([s,...e.map(o=>i.map(c=>o[c]??""))])}else{let i=["PDV","DESPACHOS AYER","COLA LARGA","","","","","BRECHA DE TRAZABILIDAD","","","","","","TOTAL","TOTAL CR\xCDTICO","GU\xCDAS \xDANICAS","COMENTARIO DEL CASO","USUARIO DEL COMENTARIO","FECHA DEL COMENTARIO"],s=["","","120 O 168H","360H - No Devuelto","360H - Por Devolver","720H - No Devuelto","720H - Por Devolver","48 a <120 \u2014 En el PDV","48 a <120 \u2014 No llegados","120 a <144 \u2014 En el PDV","120 a <144 \u2014 No llegados","\u2265144 \u2014 En el PDV","\u2265144 \u2014 No llegados","","","","","",""],o=c=>[c.pdv,c.despachosAyer,c.h120o168,c.h360NoDevuelto,c.h360PorDevolver,c.h720NoDevuelto,c.h720PorDevolver,c.brecha48a120,c.brecha48NoLlegado,c.brecha120a144,c.brecha120NoLlegado,c.mayor144EnPDV,(c.mayor144NoLlegado||0)+(c.brecha144a168NoLlegado||0),c.total,c.totalCritico,c.guiasUnicas,c.comentario||"",c.comentarioUsuario||"",c.comentarioFecha||""];if(window.V16_GESTION_V2&&(s[2]="",s[3]="120/168 H - No devuelto",s[4]="120/168 H - Por devolver",s[5]="\u2265600 H - No devuelto",s[6]="\u2265600 H - Por devolver",s[9]="",s[10]="",s[11]="\u2265120 H - En el PDV",s[12]="\u2265120 H - No llegados"),a=e.filas.length,r=xn.aoa_to_sheet([i,s,...e.filas.map(o),o(e.total)]),window.V16_GESTION_V2){let encabezados=["PDV","DESPACHOS AYER","NO DEVUELTO 120 A <576 H","NO DEVUELTO 576 A <600 H · PREVENTIVO","NO DEVUELTO ≥600 H","POR DEVOLVER 120 A <576 H","POR DEVOLVER 576 A <600 H · PREVENTIVO","POR DEVOLVER ≥600 H","EN PDV 48 A <96 H","EN PDV 96 A <120 H · PREVENTIVO","EN PDV ≥120 H","NO LLEGADOS 48 A <96 H","NO LLEGADOS 96 A <120 H · PREVENTIVO","NO LLEGADOS ≥120 H","TOTAL","TOTAL CRÍTICO","GUÍAS ÚNICAS","COMENTARIO","USUARIO","FECHA"],fila=x=>[x.pdv,x.despachosAyer,x.h360NoDevuelto,x.h576a600NoDevuelto,x.h720NoDevuelto,x.h360PorDevolver,x.h576a600PorDevolver,x.h720PorDevolver,x.brecha48a120,x.brecha96a120,x.mayor144EnPDV,x.brecha48NoLlegado,x.brecha96NoLlegado,x.mayor144NoLlegado,x.total,x.totalCritico,x.guiasUnicas,x.comentario||"",x.comentarioUsuario||"",x.comentarioFecha||""];r=xn.aoa_to_sheet([encabezados,...e.filas.map(fila),fila(e.total)])}window.V16_GESTION_V2||(r["!merges"]=[{s:{r:0,c:2},e:{r:0,c:6}},{s:{r:0,c:7},e:{r:0,c:12}},...[0,1,13,14,15,16,17,18].map(c=>({s:{r:0,c},e:{r:1,c}}))])}let n=xn.book_new();return xn.book_append_sheet(n,r,"Datos"),Ks(n,t+".xlsx"),{ok:!0,descargado:!0,cantidad:a}}// V18.14: unión incremental de Exportación. Función pura, testable sin Supabase.
 // El proveedor renombró Colonia de destino a Municipio de Destino.
@@ -887,17 +893,248 @@ function v16FusionExportacionIncremental(base, adicional, actualizarMasReciente=
   return {filas:[headers,...union.values()],existentes,agregadas,conservadas,actualizadas,sinGuia,total:union.size,sinCambios:agregadas===0&&actualizadas===0};
 }
 
-var Mc={async iniciarSesion(e,t){let r=e.includes("@")?e:e.trim().toLowerCase()+"@"+$l.loginDomain,{error:a}=await po.auth.signInWithPassword({email:r,password:t});if(a)return{ok:!1,mensaje:a.message};try{let s=await Ba();if(window.GESTION_DESKTOP&&s.rol!=="ADMINISTRADOR"){await po.auth.signOut();Ut=null;La=[];kp.clear();return{ok:false,mensaje:"Esta primera edición de escritorio es exclusiva para administradores. Usa el portal web para tu rol."}}return s}catch(n){return await po.auth.signOut(),{ok:!1,mensaje:n.message}}},async obtenerSesion(){try{let s=await Ba();if(window.GESTION_DESKTOP&&s.rol!=="ADMINISTRADOR"){await po.auth.signOut();Ut=null;La=[];kp.clear();return{ok:false,mensaje:"Esta edición requiere un usuario administrador."}}return s}catch(e){return{ok:!1,mensaje:e.message}}},async cerrarSesion(){return kp.clear(),await po.auth.signOut(),Ut=null,La=[],Ua=null,ti.clear(),v16ModulePermissionsCache=null,v16ModulePermissionsLoadedAt=0,v16ModulePermissionsUser="",{ok:!0}},obtenerDatosPortal:i4,async cargarFuenteOperativa(e,t){await wp();let r=fo(Ua),a=t.tipo.replaceAll("_"," ");if(!Bc.includes(a))throw new Error("Fuente desconocida");let n=a==="EXPORTACION GUIAS"?normalizarMunicipioExportacionV1834(t.filas):t.filas,i=r.validate(a,n),complemento=null;
- if(t.modo==="COMPLEMENTAR"){
-   if(a!=="EXPORTACION GUIAS")throw new Error("La carga complementaria solo se permite para Exportación de guías.");
-   if(Ut?.perfil?.rol!=="ADMINISTRADOR")throw new Error("Solo el administrador puede complementar la Exportación de guías.");
-   if(!t.diferirProcesamiento)throw new Error("La complementación requiere publicación explícita y confirmada.");
-   complemento=v16FusionExportacionIncremental(Ua[a],n,t.actualizarMasReciente===true);
-   if(complemento.sinCambios)return {ok:!0,complemento,estadoFuentes:Uc(),sinCambios:!0};
-   n=complemento.filas;i=r.validate(a,n);
- }else t.regiones&&(n=r.filterRegions(a,n,t.regiones),i=r.validate(a,n));
- Ua[a]=n;let s={...i,archivo:t.modo==="COMPLEMENTAR"?"Complemento: "+String(t.nombreArchivo||"Excel").slice(0,220):t.nombreArchivo,fecha:new Date().toLocaleString("es-PE",{timeZone:"America/Lima"}),usuario:Ut.perfil.usuario};
- return ti.set(a,s),t.diferirProcesamiento?{ok:!0,...i,complemento,procesamientoPendiente:!0,estadoFuentes:Uc()}:{...await Gl(),...i,complemento}},async previsualizarRegionesFuente(e,t){return await wp(),fo(Ua).regions(t.tipo,t.filas)},confirmarGuardadoFuentes:Gl,actualizarRevision:(e,t)=>Pc(t),actualizarRevisionesMasivas:(e,t)=>Pc(t),actualizarRevisionPDV:()=>{throw new Error("Los PDV ya no pueden registrar comentarios.")},actualizarRevisionesPDVMasivas:()=>{throw new Error("Los PDV ya no pueden registrar comentarios.")},async guardarComentarioResumen(e,t){if(Ut?.perfil?.rol!=="ADMINISTRADOR")throw new Error("Solo el administrador puede guardar el comentario del resumen.");return await ra("comentar",t),{ok:!0}},generarExcelGuias:(e,t)=>Sp((window.V16_GESTION_V2?uo(La).guias:La).filter(r=>t.includes(r.fila)),"Detalle_guias"),generarExcelResumen:(e,t)=>Sp(ha.summary(window.V16_GESTION_V2?uo(La).guias:La,t,Kl()),"Resumen_guias"),async catalogoRegionesConsultaExcel(e,t){return await Ba(),t.flatMap(r=>{let a=yp(r);return a?[{punto:r,region:ha.norm(a.region)||"SIN REGI\xD3N"}]:[]})},async obtenerConsultaExcel(e,t){await Ba();let r=[];for(let a=0;;a+=1e3){let n=await ra("consulta",{offset:a});if(r.push(...n.filter(i=>Ep(i,t))),n.length<1e3)break}return{registros:r}},async obtenerCatalogoComentarios(e){await Ba();let{data:t,error:r}=await po.rpc("v16_gestion_v2_comentarios",{accion:"listar_catalogo",payload:{}});if(r)throw new Error(r.message);return t},async obtenerClasificacionesComentarios(e){await Ba();let{data:t,error:r}=await po.rpc("v16_gestion_v2_comentarios",{accion:"listar_clasificaciones",payload:{}});if(r)throw new Error(r.message);return t},async guardarCatalogoComentarios(e,t){await Ba();let{data:r,error:a}=await po.rpc("v16_gestion_v2_comentarios",{accion:"guardar_catalogo",payload:t});if(a)throw new Error(a.message);return r},async obtenerCostosBrecha(e){await Ba();let{data:t,error:r}=await po.rpc("v16_brecha_costos",{accion:"listar",payload:{}});if(r)throw new Error(r.message);return t},async guardarCostosBrecha(e,t){await Ba();let{data:r,error:a}=await po.rpc("v16_brecha_costos",{accion:"guardar",payload:t});if(a)throw new Error(a.message);return r},async prepararConsultaExcel(e,t){await Ba();let r=new Map,a=0;for(let i of t.registros){let s=yp(i.ultimoPunto);if(!s||!Ep(s,t.regiones)){a++;continue}let o=ha.norm(i.guia);if(!o)continue;let c=new Date(i.fechaUltimaActualizacion||""),l=!isNaN(c.getTime());r.set(o,{...i,...s,guia:o,fechaUltimaActualizacion:l?c.toISOString():null,plazo:l?new Date(c.getTime()+48*36e5).toISOString():null,cargadoPor:Ut.perfil.usuario,cargadoEn:new Date().toISOString(),archivo:t.archivo})}let n=[...r.values()];if(!n.length)throw new Error("No hay gu\xEDas con PDV reconocido y autorizado. No se reemplaz\xF3 la consulta guardada.");if(t.guardar){let i=await ho("consulta",n,{regiones:t.regiones,archivo:t.archivo});await ra("publicar_consulta",{id:i})}return{registros:n,guardado:!!t.guardar,omitidas:a}}};Mc.loginPDV=Mc.iniciarSesion;function zl(e=()=>{},t=r=>console.error(r)){return new Proxy({},{get(r,a){return a==="withSuccessHandler"?n=>zl(n,t):a==="withFailureHandler"?n=>zl(e,n):(...n)=>Promise.resolve().then(()=>{const requirement=v16ModuleRequirement(a,n);if(requirement)v16AssertModule(requirement.module,requirement.action);if(!Mc[a])throw new Error("Operaci\xF3n sin adaptar: "+String(a));return Mc[a](...n)}).then(e,t)}})}const v16ComentarioGuardadosEnCurso=new Set();window.V16GestionComentariosEncargadoApi={async guardar(e){const claveComentario=String(e.guia||"").trim().toUpperCase()+"|"+String(e.pdv||"").trim().toUpperCase();if(v16ComentarioGuardadosEnCurso.has(claveComentario))throw new Error("Ya se está guardando este comentario. Espera a que termine.");v16ComentarioGuardadosEnCurso.add(claveComentario);try{await Ba();v16AssertModule("gestion_v2","ejecutar");if(Ut.perfil.rol!=="ENCARGADO")throw new Error("Solo el encargado puede editar este comentario.");let{data:t,error:r}=await po.rpc("v16_gestion_v2_guardar_comentario_encargado",{p_guia:String(e.guia||""),p_pdv:String(e.pdv||""),p_area:String(e.area||""),p_region:String(e.region||""),p_comentario:String(e.comentario||""),p_esperado_actualizado_en:e.esperadoActualizadoEn||null});if(r){const fallo=new Error(r.message);fallo.code=r.code;throw fallo;}let a=La.find(n=>Zc(n.guia,n.pdv)===Zc(e.guia,e.pdv));if(a){a.comentarioGestionEncargado=String(t?.comentario||"");a.comentarioGestionActualizadoEn=t?.actualizado_en||null}return t}finally{v16ComentarioGuardadosEnCurso.delete(claveComentario)}}};window.V16GestionImagenesApi={async listar(e){await Ba();v16AssertModule("gestion_v2","ver");let{data:t,error:r}=await po.from("v16_gestion_resumen_imagenes").select("id,pdv,area,region,object_path,nombre_original,content_type,bytes,subido_por,subido_en").eq("pdv",String(e||"")).order("subido_en",{ascending:!1});if(r)throw new Error(r.message);return t||[]},async usuarioId(){await Ba();let{data:e,error:t}=await po.auth.getUser();if(t)throw new Error(t.message);return e.user?.id||""},async url(e){await Ba();v16AssertModule("gestion_v2","ver");let{data:t,error:r}=await po.storage.from("v16-gestion-v2-resumen").createSignedUrl(e,600);if(r)throw new Error(r.message);return t.signedUrl},async subir(e,t){await Ba();v16AssertModule("gestion_v2","ejecutar");if(!t)throw new Error("Selecciona una imagen.");if(!["image/png","image/jpeg","image/webp"].includes(t.type))throw new Error("Solo se permiten imágenes PNG, JPG o WebP.");if(t.size<1||t.size>8388608)throw new Error("La imagen debe pesar como máximo 8 MB.");let{data:r,error:a}=await po.auth.getUser();if(a||!r.user)throw new Error("La sesión no está disponible. Vuelve a ingresar.");let n=t.type==="image/png"?"png":t.type==="image/webp"?"webp":"jpg",i=crypto.randomUUID(),s=r.user.id+"/"+i+"."+n,o=po.storage.from("v16-gestion-v2-resumen"),{error:c}=await o.upload(s,t,{contentType:t.type,cacheControl:"3600",upsert:!1});if(c)throw new Error(c.message);let l={pdv:String(e.pdv||"").trim(),area:String(e.area||""),region:String(e.region||""),object_path:s,nombre_original:String(t.name||"imagen."+n).slice(0,255),content_type:t.type,bytes:t.size,subido_por:r.user.id},{data:d,error:u}=await po.from("v16_gestion_resumen_imagenes").insert(l).select("id,pdv,area,region,object_path,nombre_original,content_type,bytes,subido_por,subido_en").single();if(u){await o.remove([s]);throw new Error(u.message)}return d},async eliminar(e,t){await Ba();v16AssertModule("gestion_v2","ejecutar");let{error:r}=await po.from("v16_gestion_resumen_imagenes").delete().eq("id",e);if(r)throw new Error(r.message);let{error:a}=await po.storage.from("v16-gestion-v2-resumen").remove([t]);if(a)throw new Error("Se retiró el registro, pero no se pudo borrar el archivo: "+a.message);return!0}};window.V16SeguimientoApi={
+// Desktop 1.1: pending operational inputs and main revisions. All network writes are explicit.
+function d11Store(){return window.GestionDesktopStore}
+function d11State(){return d11Store().actual('fuentes')}
+function d11Revs(){return d11Store().actual('revisiones')?.queue||{}}
+let d11Owner=null;
+const d11Count=o=>Object.keys(o||{}).length;
+function d11Key(g){return String(g||'').trim().toUpperCase();}
+function d11Notify(){window.dispatchEvent(new CustomEvent('desktop11-cambio'));}
+function d11Admin(){if(Ut?.perfil?.rol!=='ADMINISTRADOR')throw new Error('Se requiere una sesión de administrador.');}
+async function d11Init(){
+ d11Admin();const {data,error}=await po.auth.getUser();if(error||!data?.user?.id)throw new Error('No se verificó la identidad en Supabase.');
+ if(d11Owner===data.user.id&&d11Store().actual('fuentes'))return;
+ await d11Store().abrir(data.user.id);const state=await d11Store().leer('fuentes');d11Owner=data.user.id;
+ if(v16ObtenerPublicacionPendiente()?.usuario!==String(Ut.perfil.usuario))v16QuitarPublicacionPendiente();
+ if(state.pending&&state.pending.usuario===String(Ut.perfil.usuario)&&!v16ObtenerPublicacionPendiente()){
+  v16PublicacionPendienteMemoria=state.pending;
+  try{sessionStorage.setItem(V16_PUBLICACION_PENDIENTE_CLAVE,JSON.stringify(state.pending))}catch(_){}
+ }
+ if(state.baseSources){Ua={...state.baseSources};Xl=state.base;ti.clear();for(const [tipo,edit] of Object.entries(state.edits)){Ua[tipo]=edit.rows;ti.set(tipo,edit.meta);}}
+ d11Notify();
+}
+async function d11Prepare(){
+ d11Admin();let st=await d11Store().leer('fuentes');
+ if(st.pending||v16ObtenerPublicacionPendiente())throw new Error('Hay una publicación pendiente: verifica su estado antes de preparar otra carga.');
+ if(st.baseSources&&(d11Count(st.edits)||Number(st.base)===Number(Ut.meta.revision))){
+   Ua={...st.baseSources};Xl=st.base;ti.clear();for(const [tipo,edit] of Object.entries(st.edits)){Ua[tipo]=edit.rows;ti.set(tipo,edit.meta);}
+   return;
+ }
+ await Ba();d11Admin();const revision=Ut.meta.revision,base={};
+ for(const tipo of Object.keys(Ut.fuentes)){
+   if(!Bc.includes(tipo))continue;
+   const rows=[];for(;;){const part=await ra('source',{nombre:tipo,offset:rows.length});if(!Array.isArray(part))throw new Error('Respuesta de fuente no válida: '+tipo);rows.push(...part);if(part.length<1000)break;}
+   base[tipo]=rows;
+ }
+ if((await ra('inicio')).meta.revision!==revision)throw new Error('Las fuentes cambiaron. Actualiza y vuelve a preparar.');
+ st=await d11Store().cambiar('fuentes',s=>({...s,base:revision,baseSources:base,baseRecords:null,baseCatalog:null,edits:{}}));Ua={...st.baseSources};Xl=st.base;ti.clear();d11Notify();
+}
+async function d11Stage(t){
+ await d11Prepare();const st=d11State(),tipo=t.tipo.replaceAll('_',' ');if(!Bc.includes(tipo))throw new Error('Fuente desconocida.');
+ let filas=tipo==='EXPORTACION GUIAS'?normalizarMunicipioExportacionV1834(t.filas):t.filas;
+ const engine=fo(Ua);let meta=engine.validate(tipo,filas),complemento=null;
+ if(t.modo==='COMPLEMENTAR'){
+   if(tipo!=='EXPORTACION GUIAS')throw new Error('Complemento solo para Exportación.');
+   complemento=v16FusionExportacionIncremental(Ua[tipo],filas,t.actualizarMasReciente===true);
+   if(complemento.sinCambios)return {ok:true,complemento,estadoFuentes:Uc(),sinCambios:true};
+   filas=complemento.filas;meta=engine.validate(tipo,filas);
+ }else if(t.regiones){filas=engine.filterRegions(tipo,filas,t.regiones);meta=engine.validate(tipo,filas);}
+ const cambio=window.GestionDelta.delta(st.baseSources[tipo],filas);
+ const info={...meta,archivo:t.modo==='COMPLEMENTAR'?'Complemento: '+String(t.nombreArchivo||'Excel').slice(0,220):t.nombreArchivo,fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'}),usuario:Ut.perfil.usuario};
+ const next=await d11Store().cambiar('fuentes',s=>{
+   const edits={...s.edits};if(cambio.sinCambios)delete edits[tipo];else edits[tipo]={rows:filas,meta:info,delta:cambio};
+   return {...s,edits};
+ });
+ Ua={...next.baseSources};ti.clear();for(const [k,v] of Object.entries(next.edits)){Ua[k]=v.rows;ti.set(k,v.meta);}
+ d11Notify();return {ok:true,...meta,complemento,delta:cambio,sinCambios:cambio.sinCambios,estadoFuentes:Uc(),local:true};
+}
+async function d11Pending(payload){
+ const p={version:1,creado:Date.now(),usuario:String(Ut?.perfil?.usuario||''),payload};
+ // Commit the recoverable lot IDs to disk before the final publication RPC.
+ await d11Store().cambiar('fuentes',s=>({...s,pending:p}));
+ v16GuardarPublicacionPendiente(payload);d11Notify();
+}
+async function d11Confirmed(revision,cache=null,counts=null){
+ const st=d11State();if(!st)return;
+ await d11Store().cambiar('fuentes',s=>({...s,base:cache?revision:null,baseSources:cache?.sources||null,baseRecords:cache?.records||null,baseCatalog:cache?.catalog||null,edits:{},pending:null,
+  history:[{fecha:new Date().toISOString(),base:s.base,revision:revision??null,fuentes:Object.keys(s.edits),counts},...s.history].slice(0,30)}));
+ Ua=null;ti.clear();Lc=null;v16QuitarPublicacionPendiente();d11Notify();
+}
+async function d11Rpc(name,args){
+ const {data,error}=await po.rpc(name,args);
+ if(error){if(['PGRST202','42883'].includes(error.code))throw new Error('Falta instalar 13_DESKTOP_PUBLICACION_INCREMENTAL.sql en Supabase. No se publicará con el protocolo anterior.');throw new Error(error.message||'Supabase rechazó la solicitud.');}
+ return data;
+}
+async function d11RecordBase(st){
+ if(Array.isArray(st.baseRecords))return st.baseRecords;
+ const records=[];let despues='';
+ for(;;){
+  const data=await d11Rpc('v16_desktop11_snapshot',{p_base:st.base,p_despues:despues,p_limite:1000});
+  if(Number(data?.revision)!==Number(st.base)||!Array.isArray(data?.rows))throw new Error('Snapshot no válido.');
+  const list=data.rows;records.push(...list);if(list.length<1000)break;
+  const last=String(list.at(-1)?.guia||'');if(!last||last===despues||records.length>200001)throw new Error('Paginación de registros inválida.');despues=last;
+ }
+ return records;
+}
+async function d11CheckPending(){
+ const pending=d11State()?.pending;if(!pending||pending.payload.protocol!=='desktop11')return null;
+ const r=await d11Rpc('v16_desktop11_estado',{p_request:pending.payload.request});
+ if(r.publicada){await d11Confirmed(r.revision,null,r.conteos);return {estado:'publicada',revision:r.revision,mensaje:'Supabase confirmó la solicitud incremental '+r.revision+'. No se reenviaron datos.'};}
+ if(Number(r.revision_actual)!==Number(pending.payload.base))return {estado:'revision_cambiada',revision:r.revision_actual,mensaje:'Otra publicación cambió la revisión. Descarta únicamente los lotes de esta solicitud y conserva tus archivos para preparar una nueva base.'};
+ return {estado:'pendiente',revision:r.revision_actual,mensaje:pending.payload.incompleto?'La transferencia de bloques se interrumpió. Elimina los lotes pendientes y vuelve a publicar desde SQLite.':'Solicitud todavía no confirmada. Puedes reintentar solamente la publicación de los lotes guardados.'};
+}
+async function d11Publish(){
+ d11Admin();await d11Prepare();const st=d11State();
+ if(!d11Count(st.edits))return {ok:true,sinCambios:true,estadoFuentes:Uc(),ultimoGuardado:Wl()};
+ if(d11Count(d11Revs()))throw new Error('Publica primero los comentarios locales o resuelve sus conflictos.');
+ const latest=await ra('inicio');if(latest?.perfil?.rol!=='ADMINISTRADOR'||Number(latest?.meta?.revision)!==Number(st.base))throw new Error('La revisión del servidor cambió desde tu borrador. No se envió nada.');
+ if(!Array.isArray(latest.catalogo))throw new Error('Catálogo de base no válido.');
+ v16AvisoCarga('Comparando registros operativos vigentes',0,1);
+ const baseRecords=await d11RecordBase(st),processed=await s4(),source=Ua;
+ const plan=await window.GestionDesktopWorkers.plan({baseRecords,records:processed.records,baseCatalog:latest.catalogo,catalogo:processed.catalog,baseSources:st.baseSources,edits:st.edits},()=>source===Ua&&!!Ut);
+ if(!plan||source!==Ua)throw new Error('Comparación cancelada.');
+ const request=crypto.randomUUID(),extra={protocol:'desktop11',request};
+ await d11Rpc('v16_desktop11_estado',{p_request:request}); // installation/role preflight before any write
+ const payload={protocol:'desktop11',request,base:st.base,registros:null,catalogo:null,fuentes:[],expected_records:processed.records.length,expected_catalog:processed.catalog.length};
+ const counts={registros_nuevos:plan.records.altas,registros_modificados:plan.records.cambios,registros_retirados:plan.records.bajas,registros_iguales:plan.records.iguales,
+  filas_fuente_reutilizadas:Object.values(plan.sources).reduce((n,x)=>n+x.reused,0),filas_fuente_literales:Object.values(plan.sources).reduce((n,x)=>n+x.literal,0)};
+ v16AvisoCarga('Enviando solo diferencias: '+plan.records.ops.length+' cambios de registros',0,1);
+ // Use historical 300-entry chunks; old endpoint never receives complete unchanged matrices.
+ // Save request state before even the first upload; it can be discarded after a partial transfer.
+ await d11Store().cambiar('fuentes',s=>({...s,pending:{version:1,creado:Date.now(),usuario:String(Ut.perfil.usuario),payload:{...payload,incompleto:true}}}));d11Notify();
+ if(plan.records.ops.length)payload.registros=await ho('registros',plan.records.ops,extra,st.base);
+ if(plan.catalog.ops.length)payload.catalogo=await ho('catalogo',plan.catalog.ops,extra,st.base);
+ for(const [tipo,x] of Object.entries(plan.sources))payload.fuentes.push(await ho('fuente',x.parts,{...extra,nombre:tipo,meta:x.meta,total:x.total},st.base));
+ await d11Pending(payload);
+ v16AvisoCarga('Confirmación atómica incremental',0,1);
+ const r=await d11Rpc('v16_desktop11_publicar',{p_payload:payload});if(!r?.ok)throw new Error('No se confirmó la publicación incremental.');
+ const cache={sources:{...source},records:processed.records.map(window.GestionDelta.record),catalog:processed.catalog.map(window.GestionDelta.catalog)};
+ await d11Confirmed(r.revision,cache,{...counts,...r.conteos});
+ v16AvisoCarga('Publicación incremental confirmada',1,1);
+ try{await Ba();return {ok:true,estadoFuentes:Uc(),ultimoGuardado:Wl(),conteos:{...counts,...r.conteos}};}
+ catch(e){return {ok:true,advertencia:'Supabase confirmó la publicación, pero no se actualizó la pantalla. Pulsa Actualizar.',conteos:{...counts,...r.conteos}};}
+}
+async function d11RetryIncremental(){
+ const pending=d11State()?.pending;if(!pending||pending.payload.protocol!=='desktop11')throw new Error('No hay solicitud incremental.');
+ const status=await d11CheckPending();if(status.estado!=='pendiente')return status;
+ if(pending.payload.incompleto)throw new Error('La transferencia de bloques se interrumpió. Usa Eliminar carga pendiente y vuelve a publicar desde los borradores locales.');
+ const r=await d11Rpc('v16_desktop11_publicar',{p_payload:pending.payload});if(!r?.ok)throw new Error('No se confirmó la publicación.');
+ await d11Confirmed(r.revision,null,r.conteos);try{await Ba()}catch(_){}
+ return {estado:'publicada',revision:r.revision,mensaje:'Publicación incremental confirmada. No se reenviaron archivos.'};
+}
+async function d11DiscardIncremental(){
+ const p=d11State()?.pending;if(!p||p.payload.protocol!=='desktop11')throw new Error('No hay solicitud incremental.');
+ const status=await d11CheckPending();if(status.estado==='publicada')return status;
+ const r=await d11Rpc('v16_desktop11_descartar',{p_request:p.payload.request});
+ if(!r?.ok)throw new Error('No se confirmó el descarte de lotes.');
+ await d11Store().cambiar('fuentes',s=>({...s,pending:null}));v16QuitarPublicacionPendiente();d11Notify();
+ return {estado:'descartada',mensaje:'Lotes temporales eliminados. Los borradores locales y datos publicados se conservan.'};
+}
+async function d11DiscardSources(){
+ d11Admin();const s=d11State();if(!s)return;
+ if(s.pending?.payload?.protocol==='desktop11')throw new Error('Usa primero Verificar publicación o Eliminar carga pendiente.');
+ if(s.pending){
+   const current=await ra('inicio');if(Number(current?.meta?.revision)===Number(s.pending.payload.base))throw new Error('La publicación remota todavía puede estar pendiente. Usa Verificar/Reintentar o Eliminar carga pendiente antes de descartar.');
+   // Only local copy, after the user explicitly verified the new published revision.
+ }
+ await d11Store().cambiar('fuentes',v=>({...v,base:null,baseSources:null,baseRecords:null,baseCatalog:null,edits:{},pending:null}));
+ Ua=null;ti.clear();Lc=null;v16QuitarPublicacionPendiente();d11Notify();
+}
+async function d11Preview(){
+ await d11Prepare();const source=Ua,stamp=Xl;
+ const processed=await s4();
+ if(source!==Ua||stamp!==Xl||!Ut)throw new Error('Los datos locales cambiaron.');
+ const profile=Kl(),context={perfil:Ut.perfil,catalogo:processed.catalog};
+ const records=processed.records.map((x,i)=>({...x,fila:i+2}));
+ const r=await desktopClasificarV2(records,context,Date.now(),profile,()=>source===Ua&&stamp===Xl&&!!Ut);
+ if(!r)throw new Error('La previsualización fue cancelada.');
+ const catalog=processed.catalog,engine=fo();
+ engine.setSources({'PDV LISTA':[['NOMBRE SIMPLE','NOMBRE.SIMPLE2','Área 区域1','Región','ENCARGADO'],...catalog.map(x=>[x.pdv,'',x.area,x.region,x.encargado])],
+   'DESPACHOS AYER':[['NOMBRE SIMPLE','DESPACHOS AYER'],...catalog.map(x=>[x.pdv,x.despachos])]});
+ return {base:stamp,guias:r.guias,resumen:engine.summary(r.guias,{},profile),calculadoEn:r.calculadoEn};
+}
+function d11Desired(x){return {comentario:String(x.comentario||''),cierre:String(x.cerro||'NO'),visible:!!x.comentarioVisiblePDV};}
+function d11Fields(x){return {subcampo1:String(x?.subcampo1||''),subcampo2:String(x?.subcampo2||'')};}
+let d11Clasificaciones=new Map(),d11ClasReady=false;
+function d11ClasKey(g,p){return Zc(g,p);}
+function d11Same(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+function d11Overlay(rows){
+ const queue=d11Revs();
+ return (rows||[]).map(x=>{
+  const q=queue[d11Key(x.guia)];if(!q||q.pdv!==x.pdv)return x.desktopPendiente?{...x,desktopPendiente:false}:x;
+  return {...x,comentario:q.target.comentario,cerro:q.target.cierre,estado:q.target.cierre==='SI'?'FINALIZADO':'EN PROCESO',comentarioVisiblePDV:q.target.visible,
+    ...(q.clasTarget||{}),desktopPendiente:true};
+ });
+}
+async function d11Queue(e){
+ d11Admin();const targets=e.seleccion||[{fila:e.fila,guia:e.guia}];
+ if(!targets.length||targets.length>50000)throw new Error('Selección inválida.');
+ const catalogo=!!e.guardarClasificacion;
+ if(catalogo&&!d11ClasReady)throw new Error('Actualiza las clasificaciones antes de guardar.');
+ const porGuia=new Map(La.map(x=>[d11Key(x.guia),x])),now=new Date().toISOString();
+ const items=targets.map(t=>{
+  const x=porGuia.get(d11Key(t.guia));if(!x||Number(t.fila)!==Number(x.fila)||x.gestionRevision==null||!Number.isInteger(Number(x.gestionRevision)))throw new Error('Guía o revisión no disponible. Actualiza el servidor.');
+  const key=d11Key(x.guia),previous=d11Revs()[key];
+  if(previous?.status==='verificar')throw new Error('Una gestión previa tiene resultado incierto; verifica o descarta el borrador antes de editarla.');
+  if(previous&&(previous.pdv!==x.pdv||previous.revision!==Number(x.gestionRevision)))throw new Error('Cambió la revisión de '+key+'. Descarta o resuelve el borrador antes de editar.');
+  const baseClas=previous?.baseClas||d11Fields(d11Clasificaciones.get(d11ClasKey(x.guia,x.pdv)));
+  const clasTarget=catalogo?{subcampo1:String(e.subcampo1||''),subcampo2:String(e.subcampo2||'')}:previous?.clasTarget||null;
+  return {key,guia:x.guia,pdv:x.pdv,revision:Number(x.gestionRevision),base:previous?.base||d11Desired(x),baseClas,
+   target:{comentario:String(e.comentario||''),cierre:e.cierre==='SI'?'SI':'NO',visible:!!(e.comentarioVisiblePDV||e.notificacion===true||e.notificacion==='SI')},clasTarget,fecha:now,status:'pendiente',fila:x.fila};
+ });
+ await d11Store().cambiar('revisiones',s=>{const queue={...s.queue};for(const it of items){if(d11Same(it.base,it.target)&&(!it.clasTarget||d11Same(it.baseClas,it.clasTarget)))delete queue[it.key];else queue[it.key]=it;}return {...s,queue};});
+ d11Notify();const o=items[0].target;return {ok:true,local:true,comentario:o.comentario,cierre:o.cierre,estado:o.cierre==='SI'?'FINALIZADO':'EN PROCESO',comentarioVisiblePDV:o.visible,fecha:now,filas:items.map(x=>x.fila),cantidad:items.length,actualizadas:items.length};
+}
+async function d11LoadClas(){
+ const {data,error}=await po.rpc('v16_gestion_v2_comentarios',{accion:'listar_clasificaciones',payload:{}});if(error)throw new Error(error.message);
+ d11Clasificaciones=new Map((data?.clasificaciones||[]).map(x=>[d11ClasKey(x.guia,x.pdv),x]));d11ClasReady=true;
+ return data;
+}
+async function d11RemoveRevision(key){
+ await d11Store().cambiar('revisiones',s=>{const queue={...s.queue};delete queue[key];return {...s,queue};});d11Notify();
+}
+async function d11PublishRevisions(){
+ d11Admin();const queue=Object.values(d11Revs());if(!queue.length)return {publicadas:0,conflictos:[],inciertas:[]};
+ if(d11State()?.pending||v16ObtenerPublicacionPendiente())throw new Error('Resuelve primero la publicación de fuentes pendiente.');
+ await d11Rpc('v16_desktop11_estado',{p_request:crypto.randomUUID()});
+ await i4();d11Admin();if(queue.some(q=>q.clasTarget))await d11LoadClas();
+ const byGuide=new Map(La.map(x=>[d11Key(x.guia),x])),conflictos=[],inciertas=[];let publicadas=0;
+ const groups=new Map(),confirmed=[];
+ for(const q of queue){
+  const row=byGuide.get(q.key);
+  if(!row||row.pdv!==q.pdv){conflictos.push(q.guia+' (guía ausente o PDV cambió)');continue;}
+  const server=d11Desired(row),clas=d11Fields(d11Clasificaciones.get(d11ClasKey(row.guia,row.pdv)));
+  const targetClasOk=!q.clasTarget||d11Same(clas,q.clasTarget);
+  if(d11Same(server,q.target)&&targetClasOk){confirmed.push(q.key);continue;}
+  if(q.status==='verificar'||Number(row.gestionRevision)!==q.revision||!d11Same(server,q.base)||(q.clasTarget&&!d11Same(clas,q.baseClas))) {
+   conflictos.push(q.guia+' (revisión o clasificación cambió)');continue;
+  }
+  const clasSend=q.clasTarget&&!d11Same(clas,q.clasTarget)?q.clasTarget:null;
+  const key=JSON.stringify({target:q.target,clasSend});const group=groups.get(key)||{target:q.target,clasSend,items:[]};
+  group.items.push({q,row});groups.set(key,group);
+ }
+ if(confirmed.length){await d11Store().cambiar('revisiones',s=>{const q={...s.queue};for(const k of confirmed)delete q[k];return {...s,queue:q};});publicadas+=confirmed.length;}
+ outer:for(const group of groups.values())for(let i=0;i<group.items.length;i+=100){
+  const batch=group.items.slice(i,i+100),keys=batch.map(x=>x.q.key);
+  // The existing gestionar RPC enforces expected revision on every guide. Persist uncertain markers before sending.
+  await d11Store().cambiar('revisiones',s=>{const q={...s.queue};for(const x of batch)q[x.q.key]={...x.q,status:'verificar'};return {...s,queue:q};});
+  try{
+   const saved=await d11Rpc('v16_desktop11_gestionar',{p_payload:{gestion:{seleccion:batch.map(({q})=>({guia:q.guia,revision:q.revision})),texto:group.target.comentario,cierre:group.target.cierre,visible:group.target.visible},
+    clasificaciones:group.clasSend?batch.map(({q})=>({guia:q.guia,pdv:q.pdv,base1:q.baseClas.subcampo1,base2:q.baseClas.subcampo2,...group.clasSend})):[]}});
+   if(!saved?.ok)throw new Error('No se confirmó la revisión.');
+   await d11Store().cambiar('revisiones',s=>{const q={...s.queue};for(const k of keys)delete q[k];return {...s,queue:q};});publicadas+=batch.length;
+  }catch(error){inciertas.push(batch.length+' guía(s), desde '+batch[0].q.guia+': '+String(error?.message||error));break outer;}
+ }
+ d11Notify();return {publicadas,conflictos,inciertas};
+}
+window.V16DesktopLocal={
+ estado:()=>{const s=d11State();return {base:s?.base??null,revision:Ut?.meta?.revision??null,pendiente:!!s?.pending,fuentes:Object.entries(s?.edits||{}).map(([tipo,v])=>({tipo,...v.delta})),historial:s?.history||[],revisiones:Object.values(d11Revs()).map(q=>({guia:q.guia,pdv:q.pdv,estado:q.status,fecha:q.fecha}))};},
+ publicarFuentes:d11Publish,descartarFuentes:d11DiscardSources,previsualizar:d11Preview,publicarRevisiones:d11PublishRevisions,descartarRevision:d11RemoveRevision,overlay:d11Overlay,
+ clasificaciones:()=>d11Clasificaciones
+};
+
+var Mc={async iniciarSesion(e,t){let r=e.includes("@")?e:e.trim().toLowerCase()+"@"+$l.loginDomain,{error:a}=await po.auth.signInWithPassword({email:r,password:t});if(a)return{ok:!1,mensaje:a.message};try{let s=await Ba();if(window.GESTION_DESKTOP&&s.rol!=="ADMINISTRADOR"){await po.auth.signOut();d11Store().cerrar();d11Owner=null;Ut=null;La=[];Ua=null;ti.clear();kp.clear();return{ok:false,mensaje:"Esta primera edición de escritorio es exclusiva para administradores. Usa el portal web para tu rol."}}await d11Init();return s}catch(n){d11Store().cerrar();d11Owner=null;return await po.auth.signOut(),{ok:!1,mensaje:n.message}}},async obtenerSesion(){try{let s=await Ba();if(window.GESTION_DESKTOP&&s.rol!=="ADMINISTRADOR"){await po.auth.signOut();d11Store().cerrar();d11Owner=null;Ut=null;La=[];Ua=null;ti.clear();kp.clear();return{ok:false,mensaje:"Esta edición requiere un usuario administrador."}}await d11Init();return s}catch(e){d11Store().cerrar();d11Owner=null;return{ok:!1,mensaje:e.message}}},async cerrarSesion(){d11Store().cerrar();d11Owner=null;d11Clasificaciones.clear();d11ClasReady=false;v16QuitarPublicacionPendiente();return kp.clear(),await po.auth.signOut(),Ut=null,La=[],Ua=null,ti.clear(),v16ModulePermissionsCache=null,v16ModulePermissionsLoadedAt=0,v16ModulePermissionsUser="",{ok:!0}},obtenerDatosPortal:i4,async cargarFuenteOperativa(e,t){return d11Stage(t)},async previsualizarRegionesFuente(e,t){return await wp(),fo(Ua).regions(t.tipo,t.filas)},confirmarGuardadoFuentes:d11Publish,actualizarRevision:(e,t)=>d11Queue(t),actualizarRevisionesMasivas:(e,t)=>d11Queue(t),actualizarRevisionPDV:()=>{throw new Error("Los PDV ya no pueden registrar comentarios.")},actualizarRevisionesPDVMasivas:()=>{throw new Error("Los PDV ya no pueden registrar comentarios.")},async guardarComentarioResumen(e,t){if(Ut?.perfil?.rol!=="ADMINISTRADOR")throw new Error("Solo el administrador puede guardar el comentario del resumen.");return await ra("comentar",t),{ok:!0}},generarExcelGuias:(e,t)=>Sp((window.V16_GESTION_V2?uo(La).guias:La).filter(r=>t.includes(r.fila)),"Detalle_guias"),generarExcelResumen:(e,t)=>Sp(ha.summary(window.V16_GESTION_V2?uo(La).guias:La,t,Kl()),"Resumen_guias"),async catalogoRegionesConsultaExcel(e,t){return await Ba(),t.flatMap(r=>{let a=yp(r);return a?[{punto:r,region:ha.norm(a.region)||"SIN REGI\xD3N"}]:[]})},async obtenerConsultaExcel(e,t){await Ba();let r=[];for(let a=0;;a+=1e3){let n=await ra("consulta",{offset:a});if(r.push(...n.filter(i=>Ep(i,t))),n.length<1e3)break}return{registros:r}},async obtenerCatalogoComentarios(e){await Ba();let{data:t,error:r}=await po.rpc("v16_gestion_v2_comentarios",{accion:"listar_catalogo",payload:{}});if(r)throw new Error(r.message);return t},async obtenerClasificacionesComentarios(e){await Ba();return d11LoadClas()},async guardarCatalogoComentarios(e,t){await Ba();let{data:r,error:a}=await po.rpc("v16_gestion_v2_comentarios",{accion:"guardar_catalogo",payload:t});if(a)throw new Error(a.message);return r},async obtenerCostosBrecha(e){await Ba();let{data:t,error:r}=await po.rpc("v16_brecha_costos",{accion:"listar",payload:{}});if(r)throw new Error(r.message);return t},async guardarCostosBrecha(e,t){await Ba();let{data:r,error:a}=await po.rpc("v16_brecha_costos",{accion:"guardar",payload:t});if(a)throw new Error(a.message);return r},async prepararConsultaExcel(e,t){await Ba();let r=new Map,a=0;for(let i of t.registros){let s=yp(i.ultimoPunto);if(!s||!Ep(s,t.regiones)){a++;continue}let o=ha.norm(i.guia);if(!o)continue;let c=new Date(i.fechaUltimaActualizacion||""),l=!isNaN(c.getTime());r.set(o,{...i,...s,guia:o,fechaUltimaActualizacion:l?c.toISOString():null,plazo:l?new Date(c.getTime()+48*36e5).toISOString():null,cargadoPor:Ut.perfil.usuario,cargadoEn:new Date().toISOString(),archivo:t.archivo})}let n=[...r.values()];if(!n.length)throw new Error("No hay gu\xEDas con PDV reconocido y autorizado. No se reemplaz\xF3 la consulta guardada.");if(t.guardar){let i=await ho("consulta",n,{regiones:t.regiones,archivo:t.archivo});await ra("publicar_consulta",{id:i})}return{registros:n,guardado:!!t.guardar,omitidas:a}}};Mc.loginPDV=Mc.iniciarSesion;function zl(e=()=>{},t=r=>console.error(r)){return new Proxy({},{get(r,a){return a==="withSuccessHandler"?n=>zl(n,t):a==="withFailureHandler"?n=>zl(e,n):(...n)=>Promise.resolve().then(()=>{const requirement=v16ModuleRequirement(a,n);if(requirement)v16AssertModule(requirement.module,requirement.action);if(!Mc[a])throw new Error("Operaci\xF3n sin adaptar: "+String(a));return Mc[a](...n)}).then(e,t)}})}const v16ComentarioGuardadosEnCurso=new Set();window.V16GestionComentariosEncargadoApi={async guardar(e){const claveComentario=String(e.guia||"").trim().toUpperCase()+"|"+String(e.pdv||"").trim().toUpperCase();if(v16ComentarioGuardadosEnCurso.has(claveComentario))throw new Error("Ya se está guardando este comentario. Espera a que termine.");v16ComentarioGuardadosEnCurso.add(claveComentario);try{await Ba();v16AssertModule("gestion_v2","ejecutar");if(Ut.perfil.rol!=="ENCARGADO")throw new Error("Solo el encargado puede editar este comentario.");let{data:t,error:r}=await po.rpc("v16_gestion_v2_guardar_comentario_encargado",{p_guia:String(e.guia||""),p_pdv:String(e.pdv||""),p_area:String(e.area||""),p_region:String(e.region||""),p_comentario:String(e.comentario||""),p_esperado_actualizado_en:e.esperadoActualizadoEn||null});if(r){const fallo=new Error(r.message);fallo.code=r.code;throw fallo;}let a=La.find(n=>Zc(n.guia,n.pdv)===Zc(e.guia,e.pdv));if(a){a.comentarioGestionEncargado=String(t?.comentario||"");a.comentarioGestionActualizadoEn=t?.actualizado_en||null}return t}finally{v16ComentarioGuardadosEnCurso.delete(claveComentario)}}};window.V16GestionImagenesApi={async listar(e){await Ba();v16AssertModule("gestion_v2","ver");let{data:t,error:r}=await po.from("v16_gestion_resumen_imagenes").select("id,pdv,area,region,object_path,nombre_original,content_type,bytes,subido_por,subido_en").eq("pdv",String(e||"")).order("subido_en",{ascending:!1});if(r)throw new Error(r.message);return t||[]},async usuarioId(){await Ba();let{data:e,error:t}=await po.auth.getUser();if(t)throw new Error(t.message);return e.user?.id||""},async url(e){await Ba();v16AssertModule("gestion_v2","ver");let{data:t,error:r}=await po.storage.from("v16-gestion-v2-resumen").createSignedUrl(e,600);if(r)throw new Error(r.message);return t.signedUrl},async subir(e,t){await Ba();v16AssertModule("gestion_v2","ejecutar");if(!t)throw new Error("Selecciona una imagen.");if(!["image/png","image/jpeg","image/webp"].includes(t.type))throw new Error("Solo se permiten imágenes PNG, JPG o WebP.");if(t.size<1||t.size>8388608)throw new Error("La imagen debe pesar como máximo 8 MB.");let{data:r,error:a}=await po.auth.getUser();if(a||!r.user)throw new Error("La sesión no está disponible. Vuelve a ingresar.");let n=t.type==="image/png"?"png":t.type==="image/webp"?"webp":"jpg",i=crypto.randomUUID(),s=r.user.id+"/"+i+"."+n,o=po.storage.from("v16-gestion-v2-resumen"),{error:c}=await o.upload(s,t,{contentType:t.type,cacheControl:"3600",upsert:!1});if(c)throw new Error(c.message);let l={pdv:String(e.pdv||"").trim(),area:String(e.area||""),region:String(e.region||""),object_path:s,nombre_original:String(t.name||"imagen."+n).slice(0,255),content_type:t.type,bytes:t.size,subido_por:r.user.id},{data:d,error:u}=await po.from("v16_gestion_resumen_imagenes").insert(l).select("id,pdv,area,region,object_path,nombre_original,content_type,bytes,subido_por,subido_en").single();if(u){await o.remove([s]);throw new Error(u.message)}return d},async eliminar(e,t){await Ba();v16AssertModule("gestion_v2","ejecutar");let{error:r}=await po.from("v16_gestion_resumen_imagenes").delete().eq("id",e);if(r)throw new Error(r.message);let{error:a}=await po.storage.from("v16-gestion-v2-resumen").remove([t]);if(a)throw new Error("Se retiró el registro, pero no se pudo borrar el archivo: "+a.message);return!0}};window.V16SeguimientoApi={
  async catalogo(){if(!Ut)await Ba();v16AssertModule("gestion_v2","ver");return (Ut.catalogo||[]).map(e=>({pdv:String(e.pdv||""),area:String(e.area||""),region:String(e.region||""),encargado:String(e.encargado||""),aliases:Array.isArray(e.aliases)?e.aliases:[]}))},
  async exportacion(){
   // Read a published source without uploading or saving another copy. The legacy
