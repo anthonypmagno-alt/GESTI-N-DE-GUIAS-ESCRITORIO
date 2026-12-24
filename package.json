@@ -1,0 +1,12 @@
+{
+  "name": "gestion-guias-escritorio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "build:windows": "tauri build --bundles nsis",
+    "dev": "tauri dev",
+    "test": "node tests/pruebas-desktop.cjs"
+  },
+  "devDependencies": {"@tauri-apps/cli": "^2.0.0"}
+}

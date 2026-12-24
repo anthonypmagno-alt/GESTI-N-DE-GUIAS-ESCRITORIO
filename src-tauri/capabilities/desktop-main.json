@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-main",
+  "description": "Solo comandos del índice en memoria; sin acceso a archivos, shell, SQL arbitrario ni red nativa.",
+  "windows": ["main"],
+  "permissions": ["allow-indexar-guias","allow-buscar-guias","allow-limpiar-indice"]
+}

@@ -1,0 +1,31 @@
+name: Compilar Gestión de Guías (Windows)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+      - name: Instalar Tauri CLI
+        run: npm install
+      - name: Verificar motor local
+        run: |
+          npm test
+          cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Compilar instalador NSIS
+        run: npm run build:windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gestion-Guias-Escritorio-Windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
