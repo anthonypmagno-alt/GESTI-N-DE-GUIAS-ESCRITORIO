@@ -26,6 +26,7 @@
     });
   }
   window.GestionDesktopWorkers = {
+    fuentes: (datos,vigente) => ejecutar("./desktop-source-worker.js",datos,[],vigente),
     plan: (datos,vigente) => ejecutar("./desktop-plan-worker.js",datos,[],vigente),
     clasificar: (datos, vigente) => ejecutar("./clasificacion-desktop-worker.js",datos,[],vigente),
     async leerExcel(archivo,usarFormatoVisible,tipo) {

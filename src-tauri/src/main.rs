@@ -108,10 +108,42 @@ fn limpiar_indice(app:AppHandle,generation:u64)->Result<(),String>{
     if generation>=index.generation {index.generation=generation;index.conn=None;}
     Ok(())
 }
+#[derive(Default)]
+struct DraftIndexState(Mutex<LocalIndex>);
+#[tauri::command]
+async fn indexar_borrador(app: AppHandle,generation:u64,rows:Vec<IndexRow>)->Result<Stats,String>{
+    {
+        let state=app.state::<DraftIndexState>();
+        let mut index=state.0.lock().map_err(err)?;
+        if generation<=index.generation{return Err("Índice reemplazado; vuelve a buscar.".into());}
+        index.generation=generation;index.conn=None;
+    }
+    let (conn,stats)=tauri::async_runtime::spawn_blocking(move||build_index(rows)).await.map_err(err)??;
+    let state=app.state::<DraftIndexState>();
+    let mut index=state.0.lock().map_err(err)?;
+    if index.generation!=generation{return Err("Índice cancelado; los datos cambiaron.".into());}
+    index.conn=Some(conn);Ok(stats)
+}
+#[tauri::command]
+async fn buscar_borrador(app:AppHandle,generation:u64,prefijo:String,pdv:String)->Result<SearchResult,String>{
+    tauri::async_runtime::spawn_blocking(move||{
+        let state=app.state::<DraftIndexState>();
+        let index=state.0.lock().map_err(err)?;
+        if index.generation!=generation{return Err("Índice desactualizado.".into());}
+        search(index.conn.as_ref().ok_or("Índice no preparado.")?,&prefijo,&pdv)
+    }).await.map_err(err)?
+}
+#[tauri::command]
+fn limpiar_borrador(app:AppHandle,generation:u64)->Result<(),String>{
+    let state=app.state::<DraftIndexState>();let mut index=state.0.lock().map_err(err)?;
+    if generation>=index.generation {index.generation=generation;index.conn=None;}
+    Ok(())
+}
 fn main(){
     tauri::Builder::default()
         .manage(IndexState::default())
-        .invoke_handler(tauri::generate_handler![indexar_guias,buscar_guias,limpiar_indice,workspace::workspace_leer,workspace::workspace_guardar])
+        .manage(DraftIndexState::default())
+        .invoke_handler(tauri::generate_handler![indexar_guias,buscar_guias,limpiar_indice,indexar_borrador,buscar_borrador,limpiar_borrador,workspace::workspace_leer,workspace::workspace_guardar])
         .setup(|app|{
             tauri::WebviewWindowBuilder::new(app,"main",tauri::WebviewUrl::App("gestion-v2.html".into()))
               .title("Gestión de Guías V2 | Escritorio")

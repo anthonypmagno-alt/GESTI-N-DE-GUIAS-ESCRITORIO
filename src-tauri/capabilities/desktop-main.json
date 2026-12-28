@@ -9,6 +9,7 @@
     "allow-indexar-guias",
     "allow-buscar-guias",
     "allow-limpiar-indice",
+    "allow-indexar-borrador", "allow-buscar-borrador", "allow-limpiar-borrador",
     "allow-workspace-leer",
     "allow-workspace-guardar"
   ]

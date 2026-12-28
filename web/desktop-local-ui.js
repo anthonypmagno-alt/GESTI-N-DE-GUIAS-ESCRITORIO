@@ -9,43 +9,123 @@
  }
  function render(){
   if(!el('d11Badge')||!api())return;const s=api().estado(),n=s.fuentes.length,m=s.revisiones.length,changed=s.base!==null&&s.revision!==null&&Number(s.base)!==Number(s.revision);
-  el('d11Badge').textContent=s.pendiente?'Verificar publicación':n||m?'Pendientes locales':'Sin cambios pendientes';
-  el('d11Status').textContent=(n?format(n)+' fuente(s) preparadas · ':'')+format(m)+' revisión(es) local(es). '+(changed?'La revisión de Supabase cambió: no se publicará el borrador anterior. ':s.base!==null?'Base de fuentes: revisión '+s.base+'. ':'')+(s.pendiente?'Verifica el resultado remoto antes de reintentar.':'La tabla principal muestra los datos publicados con tus revisiones locales superpuestas.');
-  el('d11PublishBtn').disabled=!n||m>0||s.pendiente||changed;el('d11PreviewBtn').disabled=!n||s.pendiente;el('d11DiscardBtn').disabled=!n&&!s.pendiente;el('d11RevBtn').disabled=!m||s.pendiente;
+  el('d11Badge').textContent=s.pendiente?'Verificar publicación':s.sinGuardar?'Cambios sin guardar':n?'Borrador guardado':s.referencia?'Referencia disponible':'Sin referencia local';
+  el('d11Status').textContent=(s.referencia?'Referencia '+s.base+' · ':'Descarga la referencia para empezar. ')+format(n)+' fuentes modificadas · '+format(m)+' revisiones locales. '+(s.sinGuardar?'Pulsa Guardar local antes de salir. ':'')+(changed?'Otra revisión está publicada. Actualiza la referencia antes de publicar. ':'')+(s.procesado?'Procesado. ':'')+'La tabla principal muestra la publicación compartida.';
+  el('d12SyncBtn').disabled=busy||s.pendiente||s.sinGuardar||!!n;
+  el('d12SaveBtn').disabled=busy||s.pendiente||!s.sinGuardar;
+  el('d11PublishBtn').disabled=busy||!n||m>0||s.pendiente||changed||s.sinGuardar||!s.procesado;
+  el('d11PreviewBtn').disabled=busy||!s.referencia||s.pendiente;el('d11DiscardBtn').disabled=busy||s.pendiente||(!n&&!s.sinGuardar);el('d11RevBtn').disabled=busy||!m||s.pendiente;
   const box=el('d11Changes');box.replaceChildren();
   if(n)box.append(table(['Fuente','Filas anteriores','Filas preparadas','Claves nuevas','Modificadas','Retiradas','Iguales'],s.fuentes.map(x=>[x.tipo,format(x.filasAntes),format(x.filasDespues),format(x.nuevas),format(x.modificadas),format(x.retiradas),format(x.iguales)])));
+  if(s.conteos){const c=s.conteos;box.append(node('p','Registros operativos · '+format(c.altas)+' altas · '+format(c.cambios)+' cambios · '+format(c.bajas)+' retiros · '+format(c.iguales)+' iguales. Filas de fuente · '+format(c.literales)+' nuevas o modificadas · '+format(c.reutilizadas)+' reutilizadas.'));}
  }
  let busy=false,epoch=0,previewData=null;
  async function run(label,fn){
   if(busy||guardadoFuentesEnCurso||sesion?.rol!=='ADMINISTRADOR')return;
-  busy=true;guardadoFuentesEnCurso=true;const id=++epoch;mostrarProgresoFuentes(true,label);
+  busy=true;guardadoFuentesEnCurso=true;const id=++epoch;render();mostrarProgresoFuentes(true,label);
   try{await fn(()=>id===epoch&&sesion?.rol==='ADMINISTRADOR');}
   catch(e){toast(String(e?.message||e),false);}
   finally{guardadoFuentesEnCurso=false;busy=false;mostrarProgresoFuentes(false);render();actualizarBotonesPublicacionV9();}
  }
  function modal(title){el('d11ModalTitle').textContent=title;el('d11ModalBody').replaceChildren();if(!el('d11Modal').open)el('d11Modal').showModal();return el('d11ModalBody');}
- function close(){previewData=null;if(el('d11Modal')?.open)el('d11Modal').close();el('d11ModalBody')?.replaceChildren();}
- async function preview(){await run('Calculando borrador en segundo plano…',async alive=>{
-  const data=await api().previsualizar();if(!alive())return;previewData=data;const b=modal('Previsualización local · NO PUBLICADA');
-  b.append(node('p','Base: revisión '+data.base+' · '+format(data.guias.length)+' guías clasificadas. Los datos y filtros de esta ventana son locales; no contienen comentarios ni cierres sincronizados.'));
-  const cols=[['PDV','pdv'],['<168 no devuelto','enColaLarga'],['<168 devuelto','enColaLargaDevuelto'],['Cola operativa no dev.','h360NoDevuelto'],['Cola operativa por dev.','h360PorDevolver'],['Cola crítica','h720NoDevuelto'],['Cola crítica por dev.','h720PorDevolver'],['Brecha en PDV crítica','mayor144EnPDV'],['Brecha tránsito crítica','mayor144NoLlegado'],['Total','total'],['Guías únicas','guiasUnicas']];
-  b.append(table(cols.map(x=>x[0]),(data.resumen.filas||[]).map(r=>cols.map(([_,k])=>k==='pdv'?r[k]:format(r[k])))));
-  const controls=node('div');controls.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0';
-  const p=node('select');p.append(new Option('Todos los PDV',''));for(const code of [...new Set(data.guias.flatMap(x=>[x.pdv,...(x.casosResumen||[]).map(c=>c.pdv)]).filter(Boolean))].sort())p.append(new Option(code,code));
-  const q=node('input');q.type='search';q.placeholder='Número de guía';const info=node('span');const prev=node('button','Anterior','secondary'),next=node('button','Siguiente','secondary'),exportBtn=node('button','Excel de detalle local','success');
-  const results=node('div');let page=0,filtered=[];
-  function filter(){filtered=data.guias.filter(x=>(!p.value||x.pdv===p.value||(x.casosResumen||[]).some(c=>c.pdv===p.value))&&(!q.value||String(x.guia).toUpperCase().includes(q.value.trim().toUpperCase())));page=0;draw();}
-  const headers=['GUÍA','PDV','ENCARGADO','DESTINO','TIPO','EMPLEADO DE ENTREGA','ÚLTIMO ESTADO'];
-  const row=x=>[x.guia,x.pdv,x.encargado,[x.dpto,x.prov,x.dsto].filter(Boolean).join(' / '),x.tipo,x.empleadoEntrega||x.empleadoEntregaExportacion||'',x.tipoEscaneoReciente||x.tipoEscaneoExportacion||''];
-  function draw(){const size=100;info.textContent=format(filtered.length)+' guías · página '+(page+1)+' de '+Math.max(1,Math.ceil(filtered.length/size));prev.disabled=page===0;next.disabled=(page+1)*size>=filtered.length;exportBtn.disabled=!filtered.length;results.replaceChildren(table(headers,filtered.slice(page*size,(page+1)*size).map(row)));}
-  p.onchange=filter;q.oninput=filter;prev.onclick=()=>{page--;draw();};next.onclick=()=>{page++;draw();};
-  exportBtn.onclick=()=>{try{const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([headers,...filtered.map(row)]);XLSX.utils.book_append_sheet(wb,ws,'Borrador local');XLSX.writeFile(wb,'BORRADOR_LOCAL_NO_PUBLICADO.xlsx');}catch(e){toast(String(e?.message||e),false);}};
-  controls.append(p,q,prev,next,info,exportBtn);b.append(controls,results);filter();
- });}
- async function publishSources(){const s=api().estado();if(!s.fuentes.length||!confirm('¿Publicar '+s.fuentes.length+' fuente(s) a Supabase? Solo se transferirán diferencias de registros, catálogo y fuentes. Los usuarios web recibirán la actualización real.'))return;
-  await run('Verificando revisión y preparando publicación…',async()=>{const r=await api().publicarFuentes();if(r.sinCambios)toast('Sin cambios: no se transfirió ninguna fuente.',true);else {const k=r.conteos||{},msg='Publicación confirmada · '+format(k.registros_actualizados)+' registros escritos · '+format(k.registros_retirados)+' retirados · '+format(k.filas_fuente_reutilizadas||0)+' filas de fuente reutilizadas.';toast(r.advertencia||msg,!r.advertencia);}});cargarDatos();
+ async function sync(){
+  if(!confirm('¿Descargar la referencia vigente de Supabase a este equipo?'))return;
+  await run('Descargando la referencia…',async()=>{const r=await api().sincronizar();toast(r.sinCambios?'La referencia ya está al día.':'Referencia en memoria. Pulsa Guardar local para conservarla.',true);});
  }
- async function discardSources(){const s=api().estado();if(!confirm(s.pendiente?'Comprueba primero en la web cuál fue la publicación vigente. ¿Descartar SOLO la copia local? No elimina datos publicados.':'¿Descartar las fuentes preparadas en esta computadora? No se modificará Supabase.'))return;
+ async function save(){await run('Guardando en SQLite…',async()=>{await api().guardar();toast('Guardado local confirmado. Sin cambios en Supabase.',true);});}
+ let generation=Date.now()*100,exportJob=null;
+ const invoke=(cmd,args)=>window.__TAURI__?.core?.invoke(cmd,args)??Promise.reject(Error('Índice no disponible'));
+ function clearPreview(){
+  previewData=null;exportJob?.abort();exportJob=null;
+  invoke('limpiar_borrador',{generation:++generation}).catch(()=>{});
+ }
+ function close(){clearPreview();if(el('d11Modal')?.open)el('d11Modal').close();el('d11ModalBody')?.replaceChildren();}
+ async function preview(recalculate=false){await run('Procesando en este equipo…',async alive=>{
+  const data=await api().previsualizar(recalculate);if(!alive())return;
+  clearPreview();previewData=data;const gen=++generation,live=()=>gen===generation&&previewData===data&&sesion?.rol==='ADMINISTRADOR';
+  const lab=window.GestionLocalAnalysis12,model=lab.create(data.guias);
+  const b=modal('Análisis local · Sin publicar');
+  b.append(node('p','Revisión '+data.base+' · '+format(data.totalRegistros)+' registros consolidados · '+new Date(data.calculadoEn).toLocaleString('es-PE',{timeZone:'America/Lima'})+' (Perú). Los comentarios y cierres se consultan en la tabla publicada.'));
+  const controls=node('div');controls.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0';
+  const filters={},select=(key,title,options)=>{
+   const f=node('select');f.setAttribute('aria-label',title);f.style.cssText='width:auto;max-width:230px;padding:6px';
+   f.append(new Option(title,''));for(const [id,label] of options)f.append(new Option(label,id));filters[key]=f;controls.append(f);f.onchange=filter;
+  };
+  for(const [k,title] of Object.entries({pdv:'Todos los PDV',region:'Regiones',area:'Áreas',encargado:'Encargados',empleadoEntrega:'Empleados de entrega',escaneo:'Escaneos'})){
+   select(k,title,[...new Set(model.entries.map(e=>String(e[k]||'')).filter(Boolean))].sort().map(x=>[x,x]));
+  }
+  select('category','Todos los casos',[['pdv','Solo brecha en el PDV'],['cola','Solo cola larga'],['crit','Críticos'],['prev','Preventivos'],['info','Informativos'],['oper','Operativos'],...Object.entries(lab.labels)]);
+  const q=node('input');q.type='search';q.placeholder='Inicio del número de guía';q.style.cssText='width:210px;padding:7px';filters.prefix=q;controls.append(q);
+  const button=(label,fn)=>{const x=node('button',label,'secondary');x.onclick=fn;controls.append(x);return x;};
+  const status=node('p'),summary=node('div'),detail=node('div'),progress=node('p'),paging=node('div');progress.setAttribute('role','status');
+  let page=0,selection={rows:[],summary:[]},indexed=false,seq=0,timer;
+  q.oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,160);excel.disabled=zip.disabled=true;seq++;};
+  button('Limpiar filtros',()=>{for(const f of Object.values(filters))f.value='';filter();});
+  const recalc=button('Recalcular tiempos',()=>preview(true)),excel=button('Excel de resumen y detalle',exportExcel),zip=button('ZIP por PDV · PDF + Excel con QR',exportZip),cancel=button('Cancelar ZIP',()=>exportJob?.abort());cancel.hidden=true;
+  const prev=node('button','Anterior','secondary'),next=node('button','Siguiente','secondary'),count=node('span');
+  paging.style.cssText='display:flex;align-items:center;gap:8px;margin:12px 0';paging.append(prev,count,next);
+  prev.onclick=()=>{if(page>0){page--;draw()}};next.onclick=()=>{if((page+1)*100<selection.rows.length){page++;draw()}};
+  b.append(controls,progress,status,summary,paging,detail);
+  const cols=[['pdv','PDV'],['unique','Guías'],['total','Casos operativos'],['crit','Críticos'],['prev','Preventivos'],['info','Informativos'],...Object.entries(lab.labels)];
+  const headers=['GUÍA','PDV','ENCARGADO','EMPLEADO DE ENTREGA','DESTINO','TIPO','ÚLTIMA ACTUALIZACIÓN Y ESCANEO'];
+  const row=x=>[x.guia,x.pdv,x.encargado,x.empleadoEntrega,x.destino,x.tipo,x.actualizacion||x.escaneo];
+  const summaryRows=()=>selection.summary.map(r=>cols.map(([k])=>r[k]??0));
+  function draw(){
+   const rows=selection.rows;count.textContent='Página '+(page+1)+' de '+Math.max(1,Math.ceil(rows.length/100));
+   prev.disabled=!page;next.disabled=(page+1)*100>=rows.length;
+   detail.replaceChildren(table(headers,rows.slice(page*100,page*100+100).map(row)));
+   excel.disabled=!rows.length||!!exportJob;zip.disabled=excel.disabled||rows.length>1500;recalc.disabled=!!exportJob;
+  }
+  async function filter(){
+   if(!live())return;
+   const id=++seq,f=Object.fromEntries(Object.entries(filters).map(([k,x])=>[k,x.value]));
+   let ids=null;excel.disabled=zip.disabled=true;
+   if(indexed&&(f.prefix.trim()||f.pdv)){
+    try{const r=await invoke('buscar_borrador',{generation:gen,prefijo:f.prefix.trim(),pdv:f.pdv});ids=new Set(r.guias.map(x=>x.toUpperCase()));}catch(_){indexed=false;}
+   }
+   if(!live()||id!==seq)return;
+   selection=lab.select(model.entries,f,ids);page=0;
+   const n=selection.rows.length;
+   status.textContent=format(new Set(selection.rows.map(x=>x.guia)).size)+' guías únicas · '+format(n)+' pares guía/PDV · '+format(selection.summary.reduce((a,x)=>a+x.total,0))+' casos operativos · '+(indexed?'Búsqueda SQLite':'Búsqueda local')+(n>1500?' · Filtra a 1.500 pares o menos para generar el ZIP.':'');
+   const grid=table(cols.map(c=>c[1]),summaryRows());grid.style.maxHeight='265px';
+   grid.querySelectorAll('tbody tr').forEach((tr,i)=>{const td=tr.firstChild,btn=node('button',selection.summary[i].pdv,'secondary');btn.onclick=()=>{filters.pdv.value=btn.textContent;filter()};td.replaceChildren(btn);});
+   summary.replaceChildren(grid);draw();
+  }
+  function exportExcel(){
+   try{
+    const wb=XLSX.utils.book_new();
+    for(const [name,rows] of [['Resumen',[cols.map(c=>c[1]),...summaryRows()]],['Detalle',[headers,...selection.rows.map(row)]]]){
+     const ws=XLSX.utils.aoa_to_sheet(rows);ws['!autofilter']={ref:ws['!ref']};ws['!cols']=rows[0].map(x=>({wch:Math.min(52,Math.max(20,x.length+5))}));XLSX.utils.book_append_sheet(wb,ws,name);
+    }
+    XLSX.writeFile(wb,'Borrador_local_sin_publicar.xlsx');
+   }catch(e){progress.textContent=e.message;}
+  }
+  async function exportZip(){
+   if(!live()||exportJob||!selection.rows.length||selection.rows.length>1500)return;
+   const job=exportJob=new AbortController(),items=selection.rows.slice();cancel.hidden=false;draw();
+   const verify=()=>{if(!live()||job.signal.aborted)throw Error('Exportación cancelada.')};
+   try{
+    const {generarZipDetalle}=await import('./detalle-exportacion.js?v=1832');const rows=[];
+    for(const entry of items){
+     verify();const holder=node('div');new window.QRCode(holder,{text:entry.guia,width:200,height:200});
+     rows.push({...entry,comentario:'Sin publicar',comentarioGestion:'',imagen:holder.querySelector('canvas').toDataURL('image/png')});
+     if(rows.length%15===0){progress.textContent='Generando QR '+rows.length+' / '+items.length;await new Promise(r=>setTimeout(r,0));}
+    }
+    const result=await generarZipDetalle(rows,{signal:job.signal,principal:'BORRADOR LOCAL',onProgress:x=>{verify();progress.textContent=x.format==='ZIP'?'Comprimiendo…':x.pdv+' · '+x.format+' · '+x.done+'/'+x.total;}});
+    verify();descargarArchivoDetalleGestion(result.bytes,'Borrador_local_PDF_Excel_por_PDV.zip','application/zip');progress.textContent=format(result.pdvs)+' PDV exportados.';
+   }catch(e){if(live())progress.textContent=e.message;}
+   finally{if(job===exportJob){exportJob=null;cancel.hidden=true;if(live())draw();}}
+  }
+  filter();
+  invoke('indexar_borrador',{generation:gen,rows:model.pairs}).then(()=>{if(live()){indexed=true;filter();}}).catch(()=>{});
+ });}
+ async function publishSources(){const s=api().estado();if(!s.fuentes.length||s.sinGuardar||!s.procesado||!confirm('¿Publicar '+s.fuentes.length+' fuente(s) a Supabase? Solo se transferirán diferencias de registros, catálogo y fuentes. Los usuarios web recibirán la actualización real.'))return;
+  if(s.totalRegistros===0&&!confirm('El resultado de 0 registros podría retirar todos los casos publicados. ¿Confirmas que es intencional?'))return;
+  if(s.conteos?.bajas&&!confirm('Se retirarán '+format(s.conteos.bajas)+' registros del conjunto compartido. ¿Deseas continuar?'))return;
+  let confirmed=false;
+  await run('Verificando revisión y enviando diferencias…',async()=>{const r=await api().publicarFuentes();if(r.sinCambios)toast('Sin cambios: no se transfirió ninguna fuente.',true);else {confirmed=!!r.ok;const k=r.conteos||{},msg='Publicación confirmada · '+format(k.registros_actualizados)+' registros escritos · '+format(k.registros_retirados)+' retirados · '+format(k.filas_fuente_reutilizadas||0)+' filas de fuente reutilizadas.';toast(r.advertencia||msg,!r.advertencia);}});if(confirmed)cargarDatos();
+ }
+ async function discardSources(){if(!confirm('¿Descartar los cambios de fuentes guardados y sin guardar? Se conservará la referencia guardada. No afecta a Supabase.'))return;
   await run('Descartando copia local…',async()=>{await api().descartarFuentes();close();toast('Borrador local descartado.',true);});}
  async function publishRevisions(){const s=api().estado();if(!s.revisiones.length||!confirm('¿Publicar '+s.revisiones.length+' revisión(es) locales? Se validará la revisión actual de cada guía. Los conflictos se conservarán sin sobrescribir.'))return;
   await run('Verificando y publicando revisiones…',async()=>{const r=await api().publicarRevisiones();const msg=format(r.publicadas)+' confirmadas · '+r.conflictos.length+' conflictos · '+r.inciertas.length+' resultados inciertos.';
@@ -56,6 +136,7 @@
   b.append(node('h3','Publicaciones de fuentes confirmadas por esta instalación'));
   b.append(table(['Fecha','Revisión base','Revisión confirmada','Fuentes','Registros escritos'],s.historial.map(x=>[x.fecha,x.base,x.revision??'Verificar en web',x.fuentes.join(', '),x.counts?.registros_actualizados??'—'])));
  }
- window.GestionLocal11UI={render,preview,publishSources,discardSources,publishRevisions,history,close,limpiar(){epoch++;close();}};
- window.addEventListener('desktop11-cambio',render);document.addEventListener('DOMContentLoaded',render);
+ window.GestionLocal11UI={render,sync,save,preview,publishSources,discardSources,publishRevisions,history,close,limpiar(){epoch++;close();}};
+ window.addEventListener('desktop11-cambio',render);document.addEventListener('DOMContentLoaded',()=>{render();el('d11Modal').addEventListener('close',()=>{if(!el('d11Modal').open){clearPreview();el('d11ModalBody').replaceChildren()}});});
+ window.addEventListener('beforeunload',e=>{if(api()?.estado().sinGuardar){e.preventDefault();e.returnValue='';}});
 })();
