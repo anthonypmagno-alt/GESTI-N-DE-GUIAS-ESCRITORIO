@@ -29,12 +29,12 @@ async function main(){
   const start=performance.now();w.onmessage({data:d});
   assert.equal(w.output.ok,true,w.output.error);const workerMs=Math.round(performance.now()-start);
   const c=vm.createContext({window:{V16_GESTION_V2:true},Ut:{perfil,catalogo:catalog},Kl:()=>perfil,registros,ahora:now,perfil});
-  vm.runInContext(cut(bridge,'function fo(','function _p('),c);
-  vm.runInContext(cut(bridge,'function a4(','window.XLSX=Hl;'),c);
+  vm.runInContext(cut(bridge,'function regionJuninImportacionV2(','function _p('),c);
+  vm.runInContext(cut(bridge,'function esRutaJuninCallaoV2(','window.XLSX=Hl;'),c);
   vm.runInContext(cut(bridge,'function yp(','function Ep('),c);
   vm.runInContext('ha=fo();ha.setSources({"PDV LISTA":[["NOMBRE SIMPLE","NOMBRE.SIMPLE2","Área 区域1","Región","ENCARGADO"],...Ut.catalogo.map(x=>[x.pdv,"",x.area,x.region,x.encargado])],"DESPACHOS AYER":[["NOMBRE SIMPLE","DESPACHOS AYER"],...Ut.catalogo.map(x=>[x.pdv,x.despachos])]});expected=uo(registros,ahora,perfil);expected.guias=expected.guias.map(x=>({fila:x.fila,colaV2:x.colaV2,casosResumen:x.casosResumen,tipo:x.tipo,v2HorasEntrada:x.v2HorasEntrada,v2HorasBrecha:x.v2HorasBrecha}));',c);
   assert.deepEqual(plain(w.output.result),plain(c.expected),rol);
-  console.log(rol+': clasificación de 14,000 guías con 2,000 casos de Tracking, idéntica a V18.36 ('+w.output.result.guias.length+' visibles; '+workerMs+' ms en el entorno de prueba).');
+  console.log(rol+': clasificación de 14,000 guías con 2,000 casos de Tracking, idéntica a V18.45 ('+w.output.result.guias.length+' visibles; '+workerMs+' ms en el entorno de prueba).');
  }
  const excel=worker('excel-desktop-worker.js'), X=excel.XLSX;
  const web=vm.createContext({XLSX:X,Uint8Array,ArrayBuffer,console});

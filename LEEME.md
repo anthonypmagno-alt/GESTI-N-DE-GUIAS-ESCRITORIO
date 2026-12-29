@@ -1,20 +1,28 @@
-# Gestión de Guías V2 · Escritorio 1.2.0
+# Gestión de Guías V2 · Escritorio 1.3.0
 
-Piloto de procesamiento local para administradores. Base de escritorio 1.1.0 con las reglas de Gestión V2 web V18.36.
+Esta edición de Gestión V2 está pensada para el administrador de Windows. Los encargados y los PDV siguen usando la web. El análisis usa los rangos de V18.45 y reconoce Salida TR1/2 a destino de JUNIN.CEDIS hacia Callao.SC.
 
-## Actualizar desde 1.1
+## Preparar Supabase para la publicación
 
-Con las cinco funciones de escritorio 1.1 ya instaladas en Supabase, esta versión no requiere ejecutar SQL ni desplegar nuevas Edge Functions. La carpeta sql conserva los dos archivos originales para referencia. El módulo Descarga PDV y su gestión de versiones no cambian.
+La lectura, la clasificación y el cálculo de diferencias se hacen en tu PC. Solo al confirmar se envían los cambios por bloques secuenciales y, si hay Exportación con Estatus de firma, la lista de guías firmadas. La base valida la revisión, reconstruye las fuentes y confirma los avisos en la misma transacción. Los administradores pueden guardar comentarios y tarjetas en una cola local y enviarlos con Publicar revisiones.
+
+1. Antes de actualizar, termina o descarta cualquier transferencia pendiente en la versión anterior. Guarda los Excel originales. Si tienes revisiones antiguas con notificaciones, resuélvelas en la versión anterior o vuelve a guardarlas en la nueva para preparar sus tarjetas.
+2. En el SQL Editor de tu proyecto de Gestión, ejecuta **sql/14_VERIFICAR_DESKTOP.sql**. Si ya aparecen las cinco funciones con los permisos indicados, conserva la instalación. Si faltan, revisa y ejecuta primero **sql/13_DESKTOP_PUBLICACION_INCREMENTAL.sql** sobre el esquema compatible.
+3. Debe estar instalado el módulo web de Atenciones PDV con **01_ATENCIONES_PDV.sql** de la V18.45 y la función pdv-atenciones. Conserva la instalación existente.
+4. Ejecuta **sql/15_DESKTOP_PDV.sql** una vez. Crea tres funciones para el escritorio sin modificar las de la web. Si falta una dependencia, revisa el mensaje y ejecuta el archivo completo después de resolverla. Verifica con **sql/16_VERIFICAR_PDV.sql**. Deben aparecer tres filas, todas con autenticado verdadero y anónimo falso. No hace falta volver a desplegar la Edge Function.
+5. Antes de usar producción, valida en un proyecto de pruebas una guía con notificación, una que figure firmada en la siguiente carga y una publicación con revisión desactualizada. Las pruebas automáticas locales simulan Supabase.
+
+## Actualizar el escritorio desde 1.2
 
 1. Verifica las publicaciones pendientes antes de actualizar. Conserva tus Excel originales y el instalador anterior. Cierra la aplicación.
-2. Descomprime el paquete en otra carpeta. Copia el contenido de la carpeta interna GESTION_GUIAS_ESCRITORIO_V1.2.0 en tu repositorio privado de escritorio. Deben quedar package.json, web, src-tauri, tests, sql y .github en la raíz del repositorio. Reemplaza los archivos coincidentes y conserva .git. Evita copiar Excel operativos, bases locales, claves, instaladores o el propio ZIP al repositorio.
+2. Descomprime el paquete en otra carpeta. Copia el contenido de la carpeta interna GESTION_GUIAS_ESCRITORIO_V1.3.0 en tu repositorio privado de escritorio. Deben quedar package.json, web, src-tauri, tests, sql y .github en la raíz del repositorio. Reemplaza los archivos coincidentes y conserva .git. Evita copiar Excel operativos, bases locales, claves, instaladores o el propio ZIP al repositorio.
 3. Abre PowerShell en esa raíz, revisa los archivos con git status y ejecuta los siguientes comandos.
 
 ```powershell
 git status
 git add -- .github .gitignore web src-tauri tests sql package.json LEEME.md COMPILAR_WINDOWS.cmd
 git diff --cached --stat
-git commit -m "Desktop 1.2 - procesamiento local y guardado manual"
+git commit -m "Desktop 1.3 - separar calculo local y publicacion"
 git push
 ```
 
@@ -25,14 +33,14 @@ git push
 
 1. **Sincronizar referencia** descarga las fuentes, el catálogo y la revisión compartida para preparar el cálculo de diferencias. La primera descarga puede tardar. Puedes reutilizar una referencia guardada mientras sea vigente. Si vienes de 1.1 con un borrador pendiente, resuélvelo antes de sustituir la referencia.
 2. **Elegir archivos** te lleva al panel de carga. Selecciona los Excel y pulsa **Preparar archivos en este equipo**. Se conservan las fuentes sin reemplazo. Para añadir guías sin sustituir Exportación, usa Complementar Exportación. Al reemplazar Tracking comprueba las regiones seleccionadas. Revisa el cuadro de cambios de fuentes.
-3. **Procesar información** abre el análisis local. Muestra las guías con casos clasificados. Los informativos se cuentan aparte de los operativos y una guía puede tener más de un caso. Filtra por PDV, región, área, encargado, empleado, escaneo, categoría o prefijo de guía. Para ver solo brecha en el PDV elige ese filtro de casos. Usa Recalcular tiempos para actualizar los umbrales sin volver a consolidar las fuentes sin cambios. La actualización periódica de la tabla principal comienza pausada y se puede activar.
+3. **Procesar y comparar en esta PC** abre el análisis local. Muestra las guías con casos clasificados. Los informativos se cuentan aparte de los operativos y una guía puede tener más de un caso. Filtra por PDV, región, área, encargado, empleado, escaneo, categoría o prefijo de guía. Para ver solo brecha en el PDV elige ese filtro de casos. Usa Recalcular tiempos para actualizar los umbrales sin volver a consolidar las fuentes sin cambios. La actualización periódica de la tabla principal comienza pausada y se puede activar.
 4. **Guardar local** conserva la referencia y el borrador en SQLite cifrado. Puedes guardar antes de procesar. Los cambios sin guardar permanecen en memoria y se pueden perder al cerrar la aplicación. Después de abrir un borrador guardado vuelve a procesar para reconstruir el análisis en memoria. Descartar borrador elimina sus cambios, incluidos los guardados, y mantiene la última referencia guardada.
-5. **Publicar a Supabase** requiere el borrador guardado y procesado. Comprueba altas, cambios, retiros y fuentes antes de confirmar. La aplicación valida la revisión del servidor y envía el plan incremental de 1.1. Si la referencia antigua carece de los registros de comparación, los consulta al publicar. En caso de conflicto conserva los Excel y el borrador. Una vez resuelta cualquier publicación pendiente, descarta el borrador obsoleto, sincroniza y vuelve a preparar los Excel correctos. Si la respuesta se interrumpe, usa Verificar publicación antes de reintentar. Eliminar carga pendiente descarta los lotes temporales de esa solicitud y conserva el borrador local.
+5. **Publicar cambios preparados** requiere el borrador guardado y procesado. Comprueba altas, cambios, retiros y fuentes antes de confirmar. La aplicación valida la revisión del servidor y envía el plan incremental de 1.1. Si falta la referencia completa, debes sincronizar antes de procesar. Cada cambio de fuente invalida el cálculo anterior. En caso de conflicto conserva los Excel y el borrador. Una vez resuelta cualquier publicación pendiente, descarta el borrador obsoleto, sincroniza y vuelve a preparar los Excel correctos. Si la respuesta se interrumpe, usa Verificar publicación antes de reintentar. Eliminar carga pendiente descarta los lotes temporales de esa solicitud y conserva el borrador local.
 
 ## Alcance y validación
 
 - La tabla principal consulta la publicación compartida y conserva las revisiones administrativas locales superpuestas. El análisis del borrador está separado y omite comentarios y cierres de la publicación. Su Excel incluye resumen y detalle filtrados. El ZIP genera un PDF y un Excel con QR por PDV. Se limita a 1.500 pares guía/PDV por generación para contener el uso de memoria.
-- La sesión, la consulta compartida, la sincronización inicial y la publicación requieren conexión. Después de sincronizar, la preparación y el análisis de las fuentes operativas se realizan localmente. Las acciones explícitas de comentarios administrativos, catálogo, Consulta desde Excel y otros componentes mantienen el comportamiento de 1.1. Publica o resuelve las revisiones de gestión pendientes antes de publicar fuentes.
+- La sesión, la consulta compartida, la sincronización inicial y la publicación requieren conexión. Después de sincronizar, la preparación y el análisis de las fuentes operativas se realizan localmente. Las acciones explícitas de comentarios administrativos, catálogo, Consulta desde Excel y otros componentes usan funciones propias y pueden requerir conexión. Publica o resuelve las revisiones de gestión pendientes antes de publicar fuentes.
 - El cálculo se ejecuta en JavaScript en segundo plano. Rust y SQLite proporcionan un índice auxiliar de búsqueda separado de la tabla publicada. El programa puede filtrar con JavaScript si el índice no está disponible. La reducción de transferencia depende de cuántas filas cambien. El servidor sigue reconstruyendo las matrices completas. No se garantiza una velocidad concreta.
-- Las pruebas JavaScript de lectura y clasificación usan 14.000 guías y 2.000 filas de Tracking sintéticas. La muestra de consolidación produjo 11.600 registros idénticos al motor anterior. También se probaron complemento, cabeceras, regiones, casos por PDV, guardado explícito, bloqueo de revisión y recuperación simulada de resultados inciertos.
+- Las pruebas JavaScript de lectura y clasificación usan 14.000 guías y 2.000 filas de Tracking sintéticas. La muestra de consolidación produjo 11.600 registros iguales al motor de Gestión V2. También se probaron complemento, cabeceras, regiones, casos por PDV, guardado explícito, bloqueo de revisión y recuperación simulada de resultados inciertos.
 - Queda validar el instalador, Rust, DPAPI, WebView2, descargas y rendimiento en Windows. No se ejecutó SQL ni se publicó información real. Compara con la web usando las mismas fuentes y hora de cálculo. Prueba con un grupo pequeño y revisa los QR. Evita publicar en producción solo para probar.

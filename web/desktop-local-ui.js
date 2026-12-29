@@ -9,8 +9,8 @@
  }
  function render(){
   if(!el('d11Badge')||!api())return;const s=api().estado(),n=s.fuentes.length,m=s.revisiones.length,changed=s.base!==null&&s.revision!==null&&Number(s.base)!==Number(s.revision);
-  el('d11Badge').textContent=s.pendiente?'Verificar publicación':s.sinGuardar?'Cambios sin guardar':n?'Borrador guardado':s.referencia?'Referencia disponible':'Sin referencia local';
-  el('d11Status').textContent=(s.referencia?'Referencia '+s.base+' · ':'Descarga la referencia para empezar. ')+format(n)+' fuentes modificadas · '+format(m)+' revisiones locales. '+(s.sinGuardar?'Pulsa Guardar local antes de salir. ':'')+(changed?'Otra revisión está publicada. Actualiza la referencia antes de publicar. ':'')+(s.procesado?'Procesado. ':'')+'La tabla principal muestra la publicación compartida.';
+  el('d11Badge').textContent=s.fase|| (s.pendiente?'Verificar publicación':s.procesado&&n&&!s.sinGuardar&&!changed&&!m?'Listo para publicar':s.sinGuardar?'Cambios sin guardar':n?'Borrador guardado':s.referencia?'Referencia disponible':'Sin referencia local');
+  el('d11Status').textContent=(s.referencia?'Referencia '+s.base+' · ':'Descarga la referencia para empezar. ')+format(n)+' fuentes modificadas · '+format(m)+' revisiones locales. '+(s.sinGuardar?'Pulsa Guardar local antes de salir. ':'')+(changed?'Otra revisión está publicada. Actualiza la referencia antes de publicar. ':'')+(s.procesado&&s.conteos?format(s.conteos.altas)+' altas · '+format(s.conteos.cambios)+' cambios · '+format(s.conteos.bajas)+' retiros · '+format(s.conteos.iguales)+' sin cambios. ':'')+'La tabla principal muestra la publicación compartida.';
   el('d12SyncBtn').disabled=busy||s.pendiente||s.sinGuardar||!!n;
   el('d12SaveBtn').disabled=busy||s.pendiente||!s.sinGuardar;
   el('d11PublishBtn').disabled=busy||!n||m>0||s.pendiente||changed||s.sinGuardar||!s.procesado;
@@ -21,6 +21,7 @@
  }
  let busy=false,epoch=0,previewData=null;
  async function run(label,fn){
+  if(window.calculoGestionEnCursoV1836===true){toast('Espera a que termine el recálculo de la tabla.');return;}
   if(busy||guardadoFuentesEnCurso||sesion?.rol!=='ADMINISTRADOR')return;
   busy=true;guardadoFuentesEnCurso=true;const id=++epoch;render();mostrarProgresoFuentes(true,label);
   try{await fn(()=>id===epoch&&sesion?.rol==='ADMINISTRADOR');}
@@ -54,7 +55,7 @@
   for(const [k,title] of Object.entries({pdv:'Todos los PDV',region:'Regiones',area:'Áreas',encargado:'Encargados',empleadoEntrega:'Empleados de entrega',escaneo:'Escaneos'})){
    select(k,title,[...new Set(model.entries.map(e=>String(e[k]||'')).filter(Boolean))].sort().map(x=>[x,x]));
   }
-  select('category','Todos los casos',[['pdv','Solo brecha en el PDV'],['cola','Solo cola larga'],['crit','Críticos'],['prev','Preventivos'],['info','Informativos'],['oper','Operativos'],...Object.entries(lab.labels)]);
+  select('category','Todos los casos',[['pdv','Solo brecha en el PDV'],['salida','Salidos del PDV'],['cola','Solo cola larga'],['crit','Críticos'],['prev','Preventivos'],['info','Informativos'],['oper','Operativos'],...Object.entries(lab.labels)]);
   const q=node('input');q.type='search';q.placeholder='Inicio del número de guía';q.style.cssText='width:210px;padding:7px';filters.prefix=q;controls.append(q);
   const button=(label,fn)=>{const x=node('button',label,'secondary');x.onclick=fn;controls.append(x);return x;};
   const status=node('p'),summary=node('div'),detail=node('div'),progress=node('p'),paging=node('div');progress.setAttribute('role','status');
@@ -119,7 +120,7 @@
   filter();
   invoke('indexar_borrador',{generation:gen,rows:model.pairs}).then(()=>{if(live()){indexed=true;filter();}}).catch(()=>{});
  });}
- async function publishSources(){const s=api().estado();if(!s.fuentes.length||s.sinGuardar||!s.procesado||!confirm('¿Publicar '+s.fuentes.length+' fuente(s) a Supabase? Solo se transferirán diferencias de registros, catálogo y fuentes. Los usuarios web recibirán la actualización real.'))return;
+ async function publishSources(){const s=api().estado();if(!s.fuentes.length||s.sinGuardar||!s.procesado||!confirm(format(s.conteos.altas)+' altas, '+format(s.conteos.cambios)+' cambios y '+format(s.conteos.bajas)+' retiros. ¿Publicar '+s.fuentes.length+' fuente(s) a Supabase? Solo se transferirán diferencias de registros, catálogo y fuentes. Los usuarios web recibirán la actualización real.'))return;
   if(s.totalRegistros===0&&!confirm('El resultado de 0 registros podría retirar todos los casos publicados. ¿Confirmas que es intencional?'))return;
   if(s.conteos?.bajas&&!confirm('Se retirarán '+format(s.conteos.bajas)+' registros del conjunto compartido. ¿Deseas continuar?'))return;
   let confirmed=false;

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'../web'),read=n=>fs.readFileSync(path.join(root,n),'utf8');
 const delta=require(path.join(root,'desktop-delta.js')),plain=x=>JSON.parse(JSON.stringify(x));
-function sample(n){return [['Número de Guía','Estado','PDV'],...Array.from({length:n},(_,i)=>['JPE'+String(i).padStart(8,'0'),'En ruta','PDV-'+(i%60)])];}
+function sample(n){return [['Número de Guía','Estatus de firma','PDV'],...Array.from({length:n},(_,i)=>['JPE'+String(i).padStart(8,'0'),'En ruta','PDV-'+(i%60)])];}
 async function main(){
  const a=sample(14000), b=structuredClone(a);
  assert(delta.igualdad(a,b));assert(delta.delta(a,b).sinCambios);
@@ -47,10 +47,11 @@ async function main(){
  const st={fuentes:{schema:1,base:null,baseSources:null,edits:{},history:[],pending:null},revisiones:{schema:1,queue:{}}};
  let revision=5,writeCalls=0,readCalls=0,blocks=[],published=null,currentRows=[{guia:'A',pdv:'PDV-1',fila:2,gestionRevision:0,comentario:'Inicial',cerro:'NO',comentarioVisiblePDV:false}];
  let failWrite=false,processCalls=0,planCalls=0,snapshotCalls=0,localWrites=0;
- const ctx=vm.createContext({console,Date,Map,Set,JSON,structuredClone,crypto:{randomUUID:()=> '11111111-2222-3333-4444-555555555555'},CustomEvent:function(){},window:{GestionDelta:delta,GestionDesktopWorkers:{plan:async x=>{planCalls++;return delta.plan(x)},fuentes:async x=>{
- if(x.action==='process'){processCalls++;return {records:[],catalog:[]}}
+ const ctx=vm.createContext({console,Date,Map,Set,JSON,structuredClone,crypto:{randomUUID:()=> '11111111-2222-3333-4444-555555555555'},CustomEvent:function(){},window:{GestionDelta:delta,GestionDesktopWorkers:{plan:async x=>{planCalls++;return {...delta.plan(x),cache13:{records:[],catalog:[]}}},fuentes:async x=>{
+ if(x.action==='process'){processCalls++;return {records:[],catalog:[],firmadas43:['TEST-FIRMADA']}}
  return {filas:x.entrada.filas,meta:{filas:x.entrada.filas.length-1},cambio:delta.delta(x.base,x.entrada.filas)}
 }},GestionDesktopStore:{actual:s=>st[s],leer:async s=>st[s],cambiar:async(s,fn)=>{localWrites++;return st[s]=fn(st[s])},abrir:async()=>{},cerrar(){}},dispatchEvent(){}},
+  ha:{norm:x=>x.toUpperCase(),pdvKey:x=>x},uo:rows=>({guias:rows.map(x=>({...x,casosResumen:[{pdv:x.pdv,categoria:'h720NoDevuelto'}]}))}),a4:()=>null,
   Ut:{perfil:{rol:'ADMINISTRADOR',usuario:'TEST'},meta:{revision:5},fuentes:{'EXPORTACION GUIAS':{}},catalogo:[]},Ua:null,Xl:null,ti:new Map(),La:currentRows,Lc:null,Bc:['EXPORTACION GUIAS'],
   ra:async(method,payload)=>{readCalls++;if(method==='inicio')return {perfil:{rol:'ADMINISTRADOR',usuario:'TEST'},meta:{revision},fuentes:{'EXPORTACION GUIAS':{}},catalogo:[]};if(method==='source')return a.slice(payload.offset,payload.offset+1000);throw Error('unexpected '+method);},
   Kl:()=>ctx.Ut.perfil,desktopClasificarV2:async()=>({guias:[],calculadoEn:Date.now()}),Ba:async()=>{}, normalizarMunicipioExportacionV1834:x=>x,fo:()=>({validate:(t,r)=>({filas:r.length-1}),filterRegions:(t,r)=>r}),
@@ -59,9 +60,10 @@ async function main(){
   Zc:(g,p)=>g+'|'+p,i4:async()=>{ctx.La=currentRows;return {guias:currentRows};},
   po:{rpc:async(name,args)=>{
    if(name==='v16_desktop11_snapshot'){snapshotCalls++;return {data:{revision,rows:[]}};}
-   if(name==='v16_desktop11_estado')return {data:published?{publicada:true,revision:published,revision_actual:revision}:{publicada:false,revision_actual:revision}};
-   if(name==='v16_desktop11_publicar'){writeCalls++;assert(st.fuentes.pending);assert.equal(args.p_payload.protocol,'desktop11');published=++revision;return {data:{ok:true,revision,conteos:{registros_actualizados:0}}};}
-   if(name==='v16_desktop11_gestionar'){writeCalls++;if(failWrite)return {error:{message:'timeout simulado'}};const e=args.p_payload.gestion;for(const x of e.seleccion){const z=currentRows.find(r=>r.guia===x.guia);assert.equal(z.gestionRevision,x.revision);Object.assign(z,{comentario:e.texto,cerro:e.cierre,comentarioVisiblePDV:e.visible,gestionRevision:z.gestionRevision+1});}return {data:{ok:true}};}
+   if(name==='pdv_gestion_43'){assert.equal(args.accion,'preparar');assert.deepEqual(plain(args.datos.firmas),['TEST-FIRMADA']);return {data:{ok:true}}}
+   if(name==='v16_desktop13_estado'||name==='v16_desktop11_estado')return {data:published?{publicada:true,revision:published,revision_actual:revision}:{publicada:false,revision_actual:revision}};
+   if(name==='v16_desktop13_publicar'){writeCalls++;assert(st.fuentes.pending);assert.equal(args.p_payload.firmasPreparadas,true);assert.equal(args.p_payload.protocol,'desktop11');published=++revision;return {data:{ok:true,revision,conteos:{registros_actualizados:0}}};}
+   if(name==='v16_desktop13_gestionar'){writeCalls++;if(failWrite)return {error:{message:'timeout simulado'}};const e=args.p_payload.gestion;for(const x of e.seleccion){const z=currentRows.find(r=>r.guia===x.guia);assert.equal(z.gestionRevision,x.revision);Object.assign(z,{comentario:e.texto,cerro:e.cierre,comentarioVisiblePDV:e.visible,gestionRevision:z.gestionRevision+1});}return {data:{ok:true}};}
    return {data:{clasificaciones:[]}};
  }},
   PcRemoto:async e=>{writeCalls++;if(failWrite)throw Error('timeout simulado');for(const x of e.seleccion){let z=currentRows.find(r=>r.guia===x.guia);Object.assign(z,{comentario:e.comentario,cerro:e.cierre,comentarioVisiblePDV:e.comentarioVisiblePDV,gestionRevision:z.gestionRevision+1});}}
@@ -77,22 +79,23 @@ async function main(){
  const yes=await ctx.d11Stage({tipo:'EXPORTACION GUIAS',filas:b,nombreArchivo:'demo'});
  assert(!yes.sinCambios);assert.equal(writeCalls,0);assert(!st.fuentes.edits['EXPORTACION GUIAS']);assert(local.estado().sinGuardar);
  await assert.rejects(local.publicarFuentes(),/Guardar local/);await assert.rejects(local.sincronizar(),/referencia/);
- await local.previsualizar();await local.previsualizar();await local.previsualizar(true);
+ const working=local.previsualizar();
+ await assert.rejects(local.publicarFuentes(),/Espera/);await working;await local.previsualizar();await local.previsualizar(true);
  assert.equal(processCalls,1);assert.equal(planCalls,1);assert.equal(readCalls,reads);assert.equal(localWrites,1);assert.equal(writeCalls,0);
  await local.guardar();assert.equal(st.fuentes.edits['EXPORTACION GUIAS'].delta.modificadas,800);
  assert(!local.estado().sinGuardar);assert(local.estado().procesado);assert.equal(localWrites,2);
  console.log('Preparación y análisis: sin lecturas remotas ni guardados automáticos. Reutilización de cálculo y plan: OK.');
  revision=6;await assert.rejects(local.publicarFuentes(),/revisión del servidor cambió/i);assert.equal(writeCalls,0);
- revision=5;await local.publicarFuentes();assert.equal(processCalls,1);assert.equal(planCalls,1);assert.equal(snapshotCalls,1);assert.equal(writeCalls,1);assert.equal(st.fuentes.pending,null);assert.equal(Object.keys(st.fuentes.edits).length,0);assert.equal(st.fuentes.history[0].revision,6);assert.equal(blocks.length,1);assert.equal(blocks[0].kind,'fuente');assert(blocks[0].rows.length<900);assert.equal(st.fuentes.base,6);
+ revision=5;const sending=local.publicarFuentes();await assert.rejects(local.previsualizar(),/Espera/);await sending;assert.equal(readCalls,reads);assert.equal(processCalls,1);assert.equal(planCalls,1);assert.equal(snapshotCalls,1);assert.equal(writeCalls,1);assert.equal(st.fuentes.pending,null);assert.equal(Object.keys(st.fuentes.edits).length,0);assert.equal(st.fuentes.history[0].revision,6);assert.equal(blocks.length,1);assert.equal(blocks[0].kind,'fuente');assert(blocks[0].rows.length<900);assert.equal(st.fuentes.base,6);
  await ctx.d11Queue({fila:2,guia:'A',comentario:'Local',cierre:'NO',comentarioVisiblePDV:true});
- assert.equal(writeCalls,1);assert.equal(ctx.La[0].comentario,'Inicial');assert.equal(local.overlay(ctx.La)[0].comentario,'Local');
+ assert.equal(writeCalls,1);assert(st.revisiones.queue.A.tarjeta.cola);assert.equal(ctx.La[0].comentario,'Inicial');assert.equal(local.overlay(ctx.La)[0].comentario,'Local');
  currentRows[0].gestionRevision=1;currentRows[0].comentario='Otro';
  let result=await local.publicarRevisiones();assert.equal(result.publicadas,0);assert.equal(result.conflictos.length,1);assert.equal(writeCalls,1);
  await local.descartarRevision('A');await ctx.d11Queue({fila:2,guia:'A',comentario:'Nueva',cierre:'NO'});
  result=await local.publicarRevisiones();assert.equal(result.publicadas,1);assert.equal(writeCalls,2);assert.equal(currentRows[0].comentario,'Nueva');assert(!st.revisiones.queue.A);
  await ctx.d11Queue({fila:2,guia:'A',comentario:'Timeout',cierre:'NO'});failWrite=true;result=await local.publicarRevisiones();assert.equal(result.inciertas.length,1);assert.equal(st.revisiones.queue.A.status,'verificar');const before=writeCalls;
  result=await local.publicarRevisiones();assert.equal(writeCalls,before);assert.equal(result.conflictos.length,1);
- assert(gsrc.indexOf('await d11Pending(payload);')<gsrc.indexOf("d11Rpc('v16_desktop11_publicar',{p_payload:payload})"));
+ assert(gsrc.indexOf('await d11Pending(payload);')<gsrc.indexOf("d11Rpc('v16_desktop13_publicar',{p_payload:payload})"));
  assert(!read('gestion-v2.html').includes("rpcFuentesGuardar('confirmarGuardadoFuentes'"));
  console.log('Simulación fuente: no envío automático ni fuente idéntica, cambio de revisión bloqueado, confirmación e historial.');
  console.log('Simulación revisiones: cola local, comparación previa, conflicto y timeout sin reenvío automático.');
