@@ -1002,6 +1002,7 @@ async function d11CheckPending(){
 }
 let fase13='';
 async function exclusivo13(etapa,fn){
+ if(window.Descarga14?.busy)throw Error('Espera a que termine Descarga PDV.');
  if(fase13)throw Error('Espera a que termine la operación en curso.');
  if(typeof calculoGestionEnCursoV1836!=='undefined'&&calculoGestionEnCursoV1836)throw Error('La tabla se está recalculando. Espera un momento.');
  fase13=etapa;

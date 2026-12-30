@@ -16,7 +16,7 @@ fn check(owner: &str, section: &str) -> Result<(), String> {
     if bytes.len()!=36 || bytes.iter().enumerate().any(|(i,b)| if [8,13,18,23].contains(&i) {*b!=b'-'} else {!b.is_ascii_hexdigit()}) {
         return Err("Identidad local no válida.".into());
     }
-    if !matches!(section,"fuentes"|"revisiones") {return Err("Sección no válida.".into());}
+    if !matches!(section,"fuentes"|"revisiones"|"descarga") {return Err("Sección no válida.".into());}
     Ok(())
 }
 fn path(app:&AppHandle)->Result<PathBuf,String>{

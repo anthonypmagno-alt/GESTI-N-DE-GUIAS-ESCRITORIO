@@ -125,7 +125,7 @@ begin
   delete from v16_private.records r using jsonb_array_elements(v_rec) a(x) where a.x->>'op'='delete' and r.guia=a.x->>'guia';
   get diagnostics v_rec_del=row_count;
   insert into v16_private.records(guia,doc,pdv,region,area)
-  select a.x->>'guia', (a.x->'doc'-'comentario'-'observacionPDV'-'estado'-'cerro'-'fecha'-'fechaPDV'-'comentarioVisiblePDV')
+  select a.x->>'guia', ((a.x->'doc') - ARRAY['comentario','observacionPDV','estado','cerro','fecha','fechaPDV','comentarioVisiblePDV']::text[])
     ||jsonb_build_object('guia',a.x->>'guia'),a.x->'doc'->>'pdv',coalesce(a.x->'doc'->>'region',''),coalesce(a.x->'doc'->>'area','')
   from jsonb_array_elements(v_rec) a(x) where a.x->>'op'='upsert'
   on conflict(guia) do update set doc=excluded.doc,pdv=excluded.pdv,region=excluded.region,area=excluded.area

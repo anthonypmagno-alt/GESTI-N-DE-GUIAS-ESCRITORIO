@@ -7,11 +7,12 @@
     if(typeof invoke!=='function')throw new Error('Abre Gestión de Guías Escritorio instalado: almacenamiento privado no disponible.');
     return invoke(name,args);
   };
-  const empty=section=>section==='fuentes'?{schema:1,base:null,baseSources:null,edits:{},history:[],pending:null}:{schema:1,queue:{}};
+  const empty=section=>section==='descarga'?{schema:1,base:null,groups:[]}:section==='fuentes'?{schema:1,base:null,baseSources:null,edits:{},history:[],pending:null}:{schema:1,queue:{}};
   function validate(section,value){
     if(value?.schema!==1)throw new Error('Formato local desconocido; no se sobrescribirá.');
     if(section==='fuentes'&&(!value.edits||!Array.isArray(value.history)||typeof value.edits!=='object'))throw new Error('Espacio de fuentes inválido.');
     if(section==='revisiones'&&(!value.queue||typeof value.queue!=='object'))throw new Error('Espacio de revisiones inválido.');
+    if(section==='descarga'&&(!Array.isArray(value.groups)||(value.base!==null&&(!Array.isArray(value.base?.rows)||!Number.isFinite(value.cut)))))throw Error('Copia de Descarga PDV inválida.');
     return value;
   }
   const alive=(e,id)=>{if(e!==epoch||id!==owner)throw new Error('La sesión cambió. No se aplicó el resultado local.');};

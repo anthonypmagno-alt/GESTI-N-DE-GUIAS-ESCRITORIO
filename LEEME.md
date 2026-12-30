@@ -1,8 +1,18 @@
-# Gestión de Guías V2 · Escritorio 1.3.0
+# Gestión de Guías V2 · Escritorio 1.4.0
 
 Esta edición de Gestión V2 está pensada para el administrador de Windows. Los encargados y los PDV siguen usando la web. El análisis usa los rangos de V18.45 y reconoce Salida TR1/2 a destino de JUNIN.CEDIS hacia Callao.SC.
 
-## Preparar Supabase para la publicación
+## Descarga PDV en escritorio 1.4.0
+
+1. Ingresa como administrador. Abre **Descarga PDV**. Selecciona Exportación de guía de embarque y Monitoreo de entrada al puerto del nodo (Detalles) en formato .xlsx. Pulsa **Procesar en esta PC**. Puedes seleccionar varios archivos por fuente.
+2. La base contiene una fila por Número de guía de Exportación. Para duplicados se prefiere la última actualización y, en empate, la última fila leída. Se busca la llegada válida más reciente en Monitoreo por número de guía. Se excluyen las guías que solo figuran en Monitoreo. Revisa **PDV distinto** antes de compartir fechas. El resumen conserva el Punto de entrega de Exportación.
+3. El corte inicial es la hora de procesamiento en Perú. Modifícalo para calcular el tiempo de espera. Se conserva el estado de firma de Exportación al cambiar el corte. Las guías sin llegada, con fechas inconsistentes, firmadas o en devolución no entran en el promedio de pago de pendientes. Los tramos aplican 100% hasta 48 h, 90% hasta 72 h, 80% hasta 96 h, 70% hasta 120 h, 60% hasta 144 h, 50% hasta 168 h y 0% después.
+4. Filtra y pulsa una cifra del resumen para ver las guías. Puedes pegar una lista, copiar, ver hasta 500 QR, descargar el Excel del detalle o un ZIP con un Excel por PDV. Sin marcas se exporta todo el detalle filtrado. Con **Guardar local** se reemplaza la copia anterior de esta cuenta en la PC. Usa **Abrir guardado local** para recuperarla.
+5. **Usar fechas en Gestión V2** conecta las fechas con el filtro de días de esa sesión. **Publicar fechas de Gestión V2** es opcional. Tras confirmar, reemplaza las fechas compartidas con todas las llegadas válidas hasta el corte, incluso si el PDV difiere. Ignora los filtros. Usa la función existente v16_gestion_v2_descarga_pdv. El resumen y los Excel permanecen locales.
+
+El módulo local funciona sin migraciones adicionales. Si la publicación general de la versión anterior falla con `unknown - unknown`, revisa el parche sql/17_CORREGIR_PUBLICACION_ESCRITORIO.sql. La versión de sql/13 incluida ya contiene la corrección. No repitas migraciones ya instaladas.
+
+## Preparar Supabase para la publicación general de Gestión V2
 
 La lectura, la clasificación y el cálculo de diferencias se hacen en tu PC. Solo al confirmar se envían los cambios por bloques secuenciales y, si hay Exportación con Estatus de firma, la lista de guías firmadas. La base valida la revisión, reconstruye las fuentes y confirma los avisos en la misma transacción. Los administradores pueden guardar comentarios y tarjetas en una cola local y enviarlos con Publicar revisiones.
 
@@ -12,17 +22,18 @@ La lectura, la clasificación y el cálculo de diferencias se hacen en tu PC. So
 4. Ejecuta **sql/15_DESKTOP_PDV.sql** una vez. Crea tres funciones para el escritorio sin modificar las de la web. Si falta una dependencia, revisa el mensaje y ejecuta el archivo completo después de resolverla. Verifica con **sql/16_VERIFICAR_PDV.sql**. Deben aparecer tres filas, todas con autenticado verdadero y anónimo falso. No hace falta volver a desplegar la Edge Function.
 5. Antes de usar producción, valida en un proyecto de pruebas una guía con notificación, una que figure firmada en la siguiente carga y una publicación con revisión desactualizada. Las pruebas automáticas locales simulan Supabase.
 
-## Actualizar el escritorio desde 1.2
+## Actualizar el escritorio desde 1.2 o 1.3
 
 1. Verifica las publicaciones pendientes antes de actualizar. Conserva tus Excel originales y el instalador anterior. Cierra la aplicación.
-2. Descomprime el paquete en otra carpeta. Copia el contenido de la carpeta interna GESTION_GUIAS_ESCRITORIO_V1.3.0 en tu repositorio privado de escritorio. Deben quedar package.json, web, src-tauri, tests, sql y .github en la raíz del repositorio. Reemplaza los archivos coincidentes y conserva .git. Evita copiar Excel operativos, bases locales, claves, instaladores o el propio ZIP al repositorio.
+2. Descomprime el paquete en otra carpeta. Copia el contenido de la carpeta interna GESTION_GUIAS_ESCRITORIO_V1.4.0 en tu repositorio privado de escritorio. Deben quedar package.json, web, src-tauri, tests, sql y .github en la raíz del repositorio. Reemplaza los archivos coincidentes y conserva .git. Evita copiar Excel operativos, bases locales, claves, instaladores o el propio ZIP al repositorio.
 3. Abre PowerShell en esa raíz, revisa los archivos con git status y ejecuta los siguientes comandos.
 
 ```powershell
 git status
+npm.cmd test
 git add -- .github .gitignore web src-tauri tests sql package.json LEEME.md COMPILAR_WINDOWS.cmd
 git diff --cached --stat
-git commit -m "Desktop 1.3 - separar calculo local y publicacion"
+git commit -m "Desktop 1.4 - Descarga PDV local"
 git push
 ```
 

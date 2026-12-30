@@ -146,7 +146,7 @@ fn main(){
         .invoke_handler(tauri::generate_handler![indexar_guias,buscar_guias,limpiar_indice,indexar_borrador,buscar_borrador,limpiar_borrador,workspace::workspace_leer,workspace::workspace_guardar])
         .setup(|app|{
             tauri::WebviewWindowBuilder::new(app,"main",tauri::WebviewUrl::App("gestion-v2.html".into()))
-              .title("Gestión de Guías V2 | Escritorio")
+              .title("Gestión de Guías V2 | Escritorio 1.4.0")
               .inner_size(1450.0,900.0).min_inner_size(900.0,600.0)
               .on_navigation(|url|{
                 let local_tauri=url.scheme()=="tauri"&&url.host_str()==Some("localhost");
