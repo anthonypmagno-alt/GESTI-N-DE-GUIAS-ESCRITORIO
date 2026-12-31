@@ -702,7 +702,15 @@ function v16ModuleRequirement(operation,args){
   return null;
 }
 
-var $l=window.V16_CONFIG,po=Lu($l.url,$l.key,{auth:{storageKey:"v16-replica-auth"}}),kp=_p(po),Bc=["PDV LISTA","EXPORTACION GUIAS","DESPACHOS AYER","TRACK BREAK","COLA LARGA"],Ut,La=[],Ua=null,Xl=null,ti=new Map,Lc=null,ha=fo();async function ra(e,t={}){let{data:r,error:a}=await po.rpc("v16_call",{method:e,payload:t});if(a)throw new Error(a.message);return r}function Kl(){let e=Ut.perfil;return{ok:!0,token:"supabase",usuario:e.rol==="PDV"?e.pdvs[0]:e.usuario,rol:e.rol,area:e.areas.join(", "),region:e.regiones.join(", "),pagina:e.rol==="PDV"?"pdv":"encargado"}}function n4(){ha.setSources({"PDV LISTA":[["NOMBRE SIMPLE","NOMBRE.SIMPLE2","\xC1rea \u533A\u57DF1","Regi\xF3n","ENCARGADO"],...Ut.catalogo.map(e=>[e.pdv,"",e.area,e.region,e.encargado])],"DESPACHOS AYER":[["NOMBRE SIMPLE","DESPACHOS AYER"],...Ut.catalogo.map(e=>[e.pdv,e.despachos])]}),ha.setComments(Object.fromEntries(Ut.comentarios.map(e=>[e.pdv,e])))}async function Ba(){return Ut=await ra("inicio"),kp.setContext(Ut.perfil,Ut.catalogo),n4(),await v16RefreshModulePermissions(false),Kl()}function Uc(){return Object.fromEntries(["pdv","envio","despachos","brecha","colaLarga"].map((e,t)=>[e,{fuente:Bc[t],...Ut.fuentes[Bc[t]]||{}}]))}function Wl(){return{fecha:Ut.meta.fecha,usuario:Ut.meta.usuario,revision:Ut.meta.revision}}function Zc(e,t){return String(e||"").trim().toUpperCase()+"|"+String(t||"").trim().toUpperCase()}async function listarComentariosGestionEncargadoV16(){let e=[],t="",r="";for(;;){let{data:a,error:n}=await po.rpc("v16_gestion_v2_listar_comentarios_encargado",{p_despues_guia:t,p_despues_pdv:r,p_limite:1000});if(n)throw new Error(n.message);let i=Array.isArray(a)?a:Array.isArray(a?.comentarios)?a.comentarios:[];e.push(...i);if(i.length<1000)break;let s=i[i.length-1];t=String(s.guia||"");r=String(s.pdv||"")}return e}async function i4(soloVerificar13=false){let e=await Ba(),revisionLectura=Ut.meta.revision,t=[];if(window.GESTION_DESKTOP&&e.rol!=="ADMINISTRADOR")throw new Error("Sesión de administrador requerida.");for(;;){let n=await ra("detalle",{despues:t.at(-1)?.guia||""});if(t.push(...n),n.length<1e3)break}if((await ra("inicio")).meta.revision!==revisionLectura||Ut?.meta?.revision!==revisionLectura)throw new Error("Se actualizaron las fuentes mientras cargaba. Pulse Actualizar nuevamente.");La=t.map((n,i)=>({...n,fila:i+2}));if(soloVerificar13===true)return;let comentariosGestionEncargadoDisponible=!1,errorComentariosGestionEncargado="";if(["ADMINISTRADOR","ENCARGADO"].includes(e.rol))try{let n=await listarComentariosGestionEncargadoV16(),i=new Map(n.map(s=>[Zc(s.guia,s.pdv),s]));La.forEach(s=>{let o=i.get(Zc(s.guia,s.pdv));s.comentarioGestionEncargado=String(o?.comentario||"");s.comentarioGestionActualizadoEn=o?.actualizado_en||null});comentariosGestionEncargadoDisponible=!0}catch(n){errorComentariosGestionEncargado=n?.message||String(n)}let resultadoDesktop=null;if(window.V16_GESTION_V2&&window.GestionDesktopWorkers){const origen=La,contexto=Ut,vigente=()=>La===origen&&Ut===contexto;try{resultadoDesktop=await desktopClasificarV2(origen,contexto,Date.now(),e,vigente)}catch(err){if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");console.warn("Motor de escritorio no disponible; se utiliza el cálculo web.",err)}if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");}let a=window.V16_GESTION_V2?(resultadoDesktop||uo(La,Date.now(),e)):{guias:La.filter(x=>(!Array.isArray(x.colaV2)||!x.colaV2.some(c=>c.sinCatalogo)||x.casosResumen?.length)&&!(e.rol!=="ADMINISTRADOR"&&metaPuntoColaV2(x.pdv)?.soloAdmin&&/^JUNIN[. -]?CEDIS$/.test(ha.pdvKey(x.pdv))))};return{sesion:e,guias:structuredClone(d11Overlay(a.guias)),v2:a.sinEntrada===void 0?null:{sinEntrada:a.sinEntrada,sinEstado:a.sinEstado,sinFechaTrackBreak:a.sinFechaTrackBreak,calculadoEn:a.calculadoEn},resumen:a.resumen||ha.summary(a.guias,{},e),fuentes:e.rol==="ADMINISTRADOR"?Uc():null,ultimoGuardado:Wl(),comentariosGestionEncargadoDisponible,errorComentariosGestionEncargado}}async function wp(){return d11Prepare()}function v16AvisoCarga(etapa,hechos=0,total=0){try{window.dispatchEvent(new CustomEvent("v16-carga-progreso",{detail:{etapa,hechos,total}}))}catch(_){}}
+var $l=window.V16_CONFIG,po=Lu($l.url,$l.key,{auth:{storageKey:"v16-replica-auth"}}),kp=_p(po),Bc=["PDV LISTA","EXPORTACION GUIAS","DESPACHOS AYER","TRACK BREAK","COLA LARGA"],Ut,La=[],Ua=null,Xl=null,ti=new Map,Lc=null,ha=fo();async function ra(e,t={}){let{data:r,error:a}=await limit15(po.rpc("v16_call",{method:e,payload:t}));if(a)throw new Error(a.message);return r}function Kl(){let e=Ut.perfil;return{ok:!0,token:"supabase",usuario:e.rol==="PDV"?e.pdvs[0]:e.usuario,rol:e.rol,area:e.areas.join(", "),region:e.regiones.join(", "),pagina:e.rol==="PDV"?"pdv":"encargado"}}function n4(){ha.setSources({"PDV LISTA":[["NOMBRE SIMPLE","NOMBRE.SIMPLE2","\xC1rea \u533A\u57DF1","Regi\xF3n","ENCARGADO"],...Ut.catalogo.map(e=>[e.pdv,"",e.area,e.region,e.encargado])],"DESPACHOS AYER":[["NOMBRE SIMPLE","DESPACHOS AYER"],...Ut.catalogo.map(e=>[e.pdv,e.despachos])]}),ha.setComments(Object.fromEntries(Ut.comentarios.map(e=>[e.pdv,e])))}async function Ba(){return Ut=await ra("inicio"),kp.setContext(Ut.perfil,Ut.catalogo),n4(),await v16RefreshModulePermissions(false),Kl()}function Uc(){return Object.fromEntries(["pdv","envio","despachos","brecha","colaLarga"].map((e,t)=>[e,{fuente:Bc[t],...Ut.fuentes[Bc[t]]||{}}]))}function Wl(){return{fecha:Ut.meta.fecha,usuario:Ut.meta.usuario,revision:Ut.meta.revision}}function Zc(e,t){return String(e||"").trim().toUpperCase()+"|"+String(t||"").trim().toUpperCase()}async function listarComentariosGestionEncargadoV16(){let e=[],t="",r="";for(;;){let{data:a,error:n}=await po.rpc("v16_gestion_v2_listar_comentarios_encargado",{p_despues_guia:t,p_despues_pdv:r,p_limite:1000});if(n)throw new Error(n.message);let i=Array.isArray(a)?a:Array.isArray(a?.comentarios)?a.comentarios:[];e.push(...i);if(i.length<1000)break;let s=i[i.length-1];t=String(s.guia||"");r=String(s.pdv||"")}return e}async function copiaVista15(rows){
+ const out=[];
+ for(let i=0;i<rows.length;i+=600){
+  out.push(...structuredClone(rows.slice(i,i+600)));
+  if(i%3000===0)await new Promise(r=>setTimeout(r,0));
+ }
+ return out;
+}
+async function i4(soloVerificar13=false){let e=await Ba(),revisionLectura=Ut.meta.revision,t=[];if(window.GESTION_DESKTOP&&e.rol!=="ADMINISTRADOR")throw new Error("Sesión de administrador requerida.");for(;;){let n=await ra("detalle",{despues:t.at(-1)?.guia||""});if(t.push(...n),n.length<1e3)break}if((await ra("inicio")).meta.revision!==revisionLectura||Ut?.meta?.revision!==revisionLectura)throw new Error("Se actualizaron las fuentes mientras cargaba. Pulse Actualizar nuevamente.");La=t;for(let i=0;i<t.length;i++)t[i].fila=i+2;if(soloVerificar13===true)return;let comentariosGestionEncargadoDisponible=!1,errorComentariosGestionEncargado="";if(["ADMINISTRADOR","ENCARGADO"].includes(e.rol))try{let n=await listarComentariosGestionEncargadoV16(),i=new Map(n.map(s=>[Zc(s.guia,s.pdv),s]));La.forEach(s=>{let o=i.get(Zc(s.guia,s.pdv));s.comentarioGestionEncargado=String(o?.comentario||"");s.comentarioGestionActualizadoEn=o?.actualizado_en||null});comentariosGestionEncargadoDisponible=!0}catch(n){errorComentariosGestionEncargado=n?.message||String(n)}let resultadoDesktop=null;if(window.V16_GESTION_V2&&window.GestionDesktopWorkers){const origen=La,contexto=Ut,vigente=()=>La===origen&&Ut===contexto;try{resultadoDesktop=await desktopClasificarV2(origen,contexto,Date.now(),e,vigente)}catch(err){if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");console.warn("Motor de escritorio no disponible; se utiliza el cálculo web.",err)}if(!vigente())throw new Error("La sesión o las fuentes cambiaron. Actualice.");}let a=window.V16_GESTION_V2?(resultadoDesktop||uo(La,Date.now(),e)):{guias:La.filter(x=>(!Array.isArray(x.colaV2)||!x.colaV2.some(c=>c.sinCatalogo)||x.casosResumen?.length)&&!(e.rol!=="ADMINISTRADOR"&&metaPuntoColaV2(x.pdv)?.soloAdmin&&/^JUNIN[. -]?CEDIS$/.test(ha.pdvKey(x.pdv))))};return{sesion:e,guias:await copiaVista15(d11Overlay(a.guias)),v2:a.sinEntrada===void 0?null:{sinEntrada:a.sinEntrada,sinEstado:a.sinEstado,sinFechaTrackBreak:a.sinFechaTrackBreak,calculadoEn:a.calculadoEn},resumen:a.resumen||ha.summary(a.guias,{},e),fuentes:e.rol==="ADMINISTRADOR"?Uc():null,ultimoGuardado:Wl(),comentariosGestionEncargadoDisponible,errorComentariosGestionEncargado}}async function wp(){return d11Prepare()}function v16AvisoCarga(etapa,hechos=0,total=0){try{window.dispatchEvent(new CustomEvent("v16-carga-progreso",{detail:{etapa,hechos,total}}))}catch(_){}}
 async function ho(e,t,r={},a=Ut.meta.revision){
   // Contrato de public.v16_call(action="bloque"): el servidor delimita el índice
   // de cada bloque usando el lote histórico de 300 registros. V7 usaba lotes de
@@ -819,7 +827,7 @@ window.V16PublicacionV9={
     const actual=await ra("inicio");
     if(actual?.perfil?.rol!=="ADMINISTRADOR")throw new Error("Solo el administrador puede consultar el estado de publicación.");
     const revision=Number(actual?.meta?.revision);
-    const envio=actual?.fuentes?.["EXPORTACION GUIAS"]||{};
+    official15(actual);d11Notify();const envio=actual?.fuentes?.["EXPORTACION GUIAS"]||{};
     return {revision,fecha:String(actual?.meta?.fecha||""),usuario:String(actual?.meta?.usuario||""),filas:Number(envio?.filas||0),archivo:String(envio?.archivo||"")};
   },
   async reintentar(){
@@ -878,12 +886,41 @@ function Sp(e,t){let r,a=e.length;if(t==="Detalle_guias"){let i=["guia","encarga
 // Desktop 1.1: pending operational inputs and main revisions. All network writes are explicit.
 function d11Store(){return window.GestionDesktopStore}
 let draft12=null,calc12=null,epoch12=0,seen12=null;
+let receipts15={},server15=null;
+function official15(snapshot){
+ const revision=Number(snapshot?.meta?.revision);
+ if(!Number.isSafeInteger(revision)||!snapshot?.fuentes)return;
+ server15={revision,fuentes:snapshot.fuentes};seen12=revision;
+}
+function metadata15(s){
+ const a=Number(Ut?.meta?.revision??-1);
+ const remote=server15&&server15.revision>=a?server15.fuentes:Ut?.fuentes||{};
+ const detail={};
+ for(const k of Bc){
+  const edit=s?.edits?.[k],receipt=receipts15[k],local=edit?.meta;
+  const published=s?.confirmed15?.[k];
+  const current=published&&Number(published.revision)>=Math.max(a,server15?.revision??-1);
+  detail[k]={
+   remote:current?published:remote[k]||null,
+   checked:receipt||s?.receipts?.[k],lastRead:s?.lastRead15?.[k],local,loadedAt:edit?.loadedAt,regions:edit?.regions,
+   saved:!!edit&&d11Store().actual('fuentes')?.edits?.[k]===edit,
+   savedAt:s?.savedAt,processedAt:calc12?.preview?.calculadoEn
+  };
+ }
+ return detail;
+}
+async function limit15(request,ms=155000){
+ if(typeof setTimeout!=='function')return request;
+ let timer;
+ try{return await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Sin respuesta de Supabase. Verifica el estado antes de reintentar.')),ms)})])}
+ finally{clearTimeout(timer)}
+}
 function d11State(){return draft12||d11Store().actual('fuentes')}
 function apply12(st){
  epoch12++;calc12=null;Ua=st?.baseSources?{...st.baseSources}:null;Xl=st?.base??null;ti.clear();Lc=null;
  if(Ua)for(const [tipo,edit] of Object.entries(st.edits||{})){Ua[tipo]=edit.rows;ti.set(tipo,edit.meta);}
 }
-function reset12(){draft12=null;seen12=null;apply12(null)}
+function reset12(){draft12=null;seen12=null;receipts15={};server15=null;apply12(null)}
 function guard12(){const id=d11Owner,epoch=epoch12;return ()=>epoch===epoch12&&id===d11Owner&&Ut?.perfil?.rol==='ADMINISTRADOR'}
 function check12(active){if(!active())throw Error('Cambió la sesión o el borrador. Operación cancelada.')}
 function edit12(next){draft12=next;apply12(next);d11Notify()}
@@ -920,7 +957,7 @@ async function sync12Run(){
  const latest=await ra('inicio');check12(active);
  const revision=Number(latest?.meta?.revision);
  if(latest?.perfil?.rol!=='ADMINISTRADOR'||latest?.meta?.revision==null||!Number.isSafeInteger(revision)||revision<0||!latest.fuentes||!Array.isArray(latest.catalogo))throw Error('Referencia no válida.');
- seen12=revision;
+ official15(latest);
  if(st.baseSources&&Number(st.base)===revision&&Array.isArray(st.baseRecords)&&Array.isArray(st.baseCatalog)){d11Notify();return {sinCambios:true,revision}}
  const base={};
  for(const tipo of Object.keys(latest.fuentes)){
@@ -936,13 +973,19 @@ async function sync12Run(){
  const records=await d11RecordBase({base:revision},active);check12(active);
  const verified=await ra('inicio');check12(active);
  if(verified?.perfil?.rol!=='ADMINISTRADOR'||Number(verified?.meta?.revision)!==revision)throw Error('Las fuentes cambiaron durante la descarga. Se conserva la referencia anterior.');
- edit12({...st,base:revision,baseSources:base,baseRecords:records,baseCatalog:latest.catalogo,edits:{},pending:null});
+ receipts15={};edit12({...st,savedAt:null,receipts:{},base:revision,baseSources:base,baseRecords:records,baseCatalog:latest.catalogo,edits:{},pending:null});
  return {revision};
 }
 async function save12(...args){return exclusivo13('Guardando en esta PC…',()=>save12Run(...args))}
 async function save12Run(){
  d11Admin();if(!draft12)return {sinCambios:true};
- const active=guard12(),next=draft12;
+ const active=guard12(),next={...draft12,receipts:{...draft12.receipts,...receipts15},savedAt:new Date().toISOString()};
+ // La última lectura guardada es independiente de la revisión remota y del borrador activo.
+ next.lastRead15={...next.lastRead15};
+ for(const [kind,receipt] of Object.entries(next.receipts)){
+  const {archivo,loadedAt,rows}=receipt;
+  next.lastRead15[kind]={archivo,loadedAt,rows};
+ }
  await d11Store().cambiar('fuentes',()=>{check12(active);return next});
  check12(active);draft12=null;d11Notify();return {sinCambios:false}
 }
@@ -958,12 +1001,19 @@ async function d11StageRun(t){
  const active=guard12(),out=await window.GestionDesktopWorkers.fuentes({action:'stage',tipo,entrada:t,sources:Ua,base:st.baseSources[tipo]},active);
  check12(active);if(!out||st!==d11State())throw Error('La preparación se canceló.');
  const {filas,meta,complemento,cambio}=out;
- if(complemento?.sinCambios)return {ok:true,complemento,estadoFuentes:Uc(),sinCambios:true,local:true};
- const info={...meta,archivo:t.modo==='COMPLEMENTAR'?'Complemento: '+String(t.nombreArchivo||'Excel').slice(0,220):t.nombreArchivo,fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'}),usuario:Ut.perfil.usuario};
- const edits={...st.edits};
- if(cambio.sinCambios)delete edits[tipo];else edits[tipo]={rows:filas,meta:info,delta:cambio};
- if(!cambio.sinCambios||Object.hasOwn(st.edits,tipo))edit12({...st,edits});
- return {ok:true,...meta,complemento,delta:cambio,sinCambios:cambio.sinCambios,estadoFuentes:Uc(),local:true};
+ const loadedAt=new Date().toISOString(),archivo=String(t.nombreArchivo||'Excel').slice(0,240);
+ const info={...meta,archivo,fecha:new Date(loadedAt).toLocaleString('es-PE',{timeZone:'America/Lima'}),usuario:Ut.perfil.usuario};
+ const unchanged=!!(complemento?.sinCambios||cambio?.sinCambios);
+ receipts15[tipo]={archivo,loadedAt,unchanged,rows:meta?.filas??complemento?.total??0,complemento,regions:t.regiones};
+ // Un archivo idéntico actualiza solo el comprobante local. Nunca crea un envío.
+ if(unchanged&&!draft12)draft12={...st};
+ if(!complemento?.sinCambios){
+  const edits={...st.edits};
+  if(unchanged)delete edits[tipo];else edits[tipo]={rows:filas,meta:info,delta:cambio,loadedAt,regions:t.regiones};
+  if(!unchanged||Object.hasOwn(st.edits,tipo))edit12({...st,edits});
+ }
+ d11Notify();
+ return {ok:true,...meta,complemento,delta:cambio,sinCambios:unchanged,estadoFuentes:Uc(),local:true};
 }
 async function d11Pending(payload){
  const p={version:1,creado:Date.now(),usuario:String(Ut?.perfil?.usuario||''),payload};
@@ -973,12 +1023,16 @@ async function d11Pending(payload){
 }
 async function d11Confirmed(revision,cache=null,counts=null){
  const st=d11State();if(!st)return;
- await d11Store().cambiar('fuentes',s=>({...s,base:cache?revision:null,baseSources:cache?.sources||null,baseRecords:cache?.records||null,baseCatalog:cache?.catalog||null,edits:{},pending:null,
+ const now=new Date(),confirmed15={...st.confirmed15};
+ for(const [k,v] of Object.entries(st.edits)){
+  confirmed15[k]={...v.meta,preparedAt:v.loadedAt||v.meta.fecha,fecha:now.toLocaleString('es-PE',{timeZone:'America/Lima'}),confirmedAt:now.toISOString(),revision};
+ }
+ await d11Store().cambiar('fuentes',s=>({...s,receipts:{},confirmed15,savedAt:now.toISOString(),base:cache?revision:null,baseSources:cache?.sources||null,baseRecords:cache?.records||null,baseCatalog:cache?.catalog||null,edits:{},pending:null,
   history:[{fecha:new Date().toISOString(),base:s.base,revision:revision??null,fuentes:Object.keys(s.edits),counts},...s.history].slice(0,30)}));
- reset12();v16QuitarPublicacionPendiente();d11Notify();
+ reset12();seen12=revision??null;v16QuitarPublicacionPendiente();d11Notify();
 }
 async function d11Rpc(name,args){
- const {data,error}=await po.rpc(name,args);
+ const {data,error}=await limit15(po.rpc(name,args));
  if(error){if(['PGRST202','42883'].includes(error.code))throw new Error('Verifica 13_DESKTOP_PUBLICACION_INCREMENTAL.sql y 15_DESKTOP_PDV.sql en Supabase. No se publicará con el protocolo anterior.');throw new Error(error.message||'Supabase rechazó la solicitud.');}
  return data;
 }
@@ -1033,7 +1087,10 @@ async function publicar13(){
  await d11Store().cambiar('fuentes',s=>({...s,pending:{version:1,creado:Date.now(),usuario:String(Ut.perfil.usuario),payload:{...payload,incompleto:true}}}));d11Notify();
  if(plan.records.ops.length)payload.registros=await ho('registros',plan.records.ops,extra,st.base);
  if(plan.catalog.ops.length)payload.catalogo=await ho('catalogo',plan.catalog.ops,extra,st.base);
- for(const [tipo,x] of Object.entries(plan.sources))payload.fuentes.push(await ho('fuente',x.parts,{...extra,nombre:tipo,meta:x.meta,total:x.total},st.base));
+ for(const [tipo,x] of Object.entries(plan.sources)){
+  const meta={...x.meta,fecha:new Date().toLocaleString('es-PE',{timeZone:'America/Lima'})};
+  payload.fuentes.push(await ho('fuente',x.parts,{...extra,nombre:tipo,meta,total:x.total},st.base));
+ }
  payload.desktop13=true;
  if(source['EXPORTACION GUIAS']?.[0]?.some(x=>ha.norm(x)==='ESTATUS DE FIRMA')){
   await d11Rpc('pdv_gestion_43',{accion:'preparar',datos:{lote:request,firmas:processed.firmadas43}});
@@ -1045,7 +1102,7 @@ async function publicar13(){
  const cache={sources:{...source},...plan.cache13};
  await d11Confirmed(r.revision,cache,{...counts,...r.conteos});
  v16AvisoCarga('Publicación incremental confirmada',1,1);
- try{await Ba();return {ok:true,estadoFuentes:Uc(),ultimoGuardado:Wl(),conteos:{...counts,...r.conteos}};}
+ try{await Ba();return {ok:true,revision:r.revision,estadoFuentes:Uc(),ultimoGuardado:Wl(),conteos:{...counts,...r.conteos}};}
  catch(e){return {ok:true,advertencia:'Supabase confirmó la publicación, pero no se actualizó la pantalla. Pulsa Actualizar.',conteos:{...counts,...r.conteos}};}
 }
 async function d11RetryIncremental(...args){return exclusivo13('Confirmando publicación…',()=>d11RetryIncrementalRun(...args))}
@@ -1070,8 +1127,8 @@ async function d11DiscardSourcesRun(){
  d11Admin();const s=d11State();if(!s)return;
  if(s.pending||v16ObtenerPublicacionPendiente())throw Error('Verifica primero la publicación pendiente.');
  let saved=d11Store().actual('fuentes');
- if(d11Count(saved.edits))saved=await d11Store().cambiar('fuentes',v=>({...v,edits:{}}));
- draft12=null;apply12(saved);d11Notify();
+ if(d11Count(saved.edits))saved=await d11Store().cambiar('fuentes',v=>({...v,receipts:{},edits:{}}));
+ draft12=null;receipts15={};apply12(saved);d11Notify();
 }
 function plan12(st,processed,baseRecords,baseCatalog,active){
  return window.GestionDesktopWorkers.plan({baseRecords,records:processed.records,baseCatalog,catalogo:processed.catalog,baseSources:st.baseSources,edits:st.edits},active)
@@ -1081,6 +1138,18 @@ async function d11PreviewRun(recalculate=false){
  const st=await d11Prepare(),source=Ua,stamp=Xl,active=guard12();
  if(!Array.isArray(st.baseRecords)||!Array.isArray(st.baseCatalog))throw Error('Referencia incompleta. Sincroniza antes de procesar.');
  if(st.edits?.['EXPORTACION GUIAS']&&!source['EXPORTACION GUIAS'][0].some(x=>ha.norm(x)==='ESTATUS DE FIRMA'))throw Error('Falta Estatus de firma. Vuelve a cargar Exportación.');
+ if(window.GestionDesktopWorkers.calcular15){
+  if(calc12?.source===source&&calc12.preview&&!recalculate)return calc12.preview;
+  const prior=calc12?.source===source?calc12.processed:null;
+  const {rol,usuario,pdvs,areas,regiones}=Ut.perfil;
+  const r=await window.GestionDesktopWorkers.calcular15({sources:source,st,profile:Kl(),real:{rol,usuario,pdvs,areas,regiones},prior},active);
+  check12(active);
+  const plan=r.plan||calc12.plan,processed=prior||r.processed;
+  const {altas,cambios,bajas,iguales}=plan.records;
+  const conteos={altas,cambios,bajas,iguales,literales:Object.values(plan.sources).reduce((n,x)=>n+x.literal,0),reutilizadas:Object.values(plan.sources).reduce((n,x)=>n+x.reused,0)};
+  const preview={base:stamp,model:r.model,totalRegistros:processed.records.length,calculadoEn:r.at,conteos};
+  calc12={source,processed,plan,preview};d11Notify();return preview;
+ }
  if(calc12?.source!==source){
   const processed=await window.GestionDesktopWorkers.fuentes({action:'process',sources:source},active);
   check12(active);if(!processed)throw Error('Procesamiento cancelado.');
@@ -1195,7 +1264,7 @@ async function d11PublishRevisionsRun(){
  d11Notify();return {publicadas,conflictos,inciertas};
 }
 window.V16DesktopLocal={
- estado:()=>{const s=d11State();return {fase:fase13,base:s?.base??null,revision:seen12===null?(Ut?.meta?.revision??null):Math.max(seen12,Number(Ut?.meta?.revision||0)),referencia:!!s?.baseSources,sinGuardar:!!draft12,procesado:!!calc12?.preview&&!!calc12?.plan,conteos:calc12?.preview?.conteos,totalRegistros:calc12?.preview?.totalRegistros,pendiente:!!s?.pending,fuentes:Object.entries(s?.edits||{}).map(([tipo,v])=>({tipo,...v.delta})),historial:s?.history||[],revisiones:Object.values(d11Revs()).map(q=>({guia:q.guia,pdv:q.pdv,estado:q.status,fecha:q.fecha}))};},
+ estado:()=>{const s=d11State();return {detalle:metadata15(s),guardado:s?.savedAt,fase:fase13,base:s?.base??null,revision:seen12===null?(Ut?.meta?.revision??null):Math.max(seen12,Number(Ut?.meta?.revision||0)),referencia:!!s?.baseSources,sinGuardar:!!draft12,procesado:!!calc12?.preview&&!!calc12?.plan,conteos:calc12?.preview?.conteos,totalRegistros:calc12?.preview?.totalRegistros,pendiente:!!s?.pending,fuentes:Object.entries(s?.edits||{}).map(([tipo,v])=>({tipo,...v.delta})),historial:s?.history||[],revisiones:Object.values(d11Revs()).map(q=>({guia:q.guia,pdv:q.pdv,estado:q.status,fecha:q.fecha}))};},
  sincronizar:sync12,guardar:save12,publicarFuentes:d11Publish,descartarFuentes:d11DiscardSources,previsualizar:d11Preview,publicarRevisiones:d11PublishRevisions,descartarRevision:d11RemoveRevision,overlay:d11Overlay,
  clasificaciones:()=>d11Clasificaciones
 };
@@ -1273,7 +1342,7 @@ var Mc={async iniciarSesion(e,t){let r=e.includes("@")?e:e.trim().toLowerCase()+
   }
   return resultado;
  }
-};window.V16GestionSlaApi={async ejecutar(accion,payload={}){if(!Ut)await Ba();const write=["guardar_parametros","guardar_precios","iniciar_carga","guardar_bloque","publicar_carga","cancelar_carga"].includes(accion);v16AssertModule("sla_paquetes",write?"ejecutar":"ver");let{data,error}=await po.rpc("v16_gestion_v2_sla_paquetes",{p_accion:accion,p_payload:payload});if(error)throw new Error(error.message);return data},async zonificacion(accion,payload={}){if(!Ut)await Ba();const write=["iniciar_carga","guardar_bloque","publicar_carga","cancelar_carga"].includes(accion);v16AssertModule("sla_paquetes",write?"ejecutar":"ver");let{data,error}=await po.rpc("v16_gestion_v2_sla_zonificacion",{p_accion:accion,p_payload:payload});if(error)throw new Error(error.message);return data},async catalogo(){if(!Ut)await Ba();v16AssertModule("sla_paquetes","ver");return JSON.parse(JSON.stringify(Ut.catalogo||[]))}};window.v16DepuracionComentarios={async listar(){if(!Ut)await Ba();if(Ut.perfil.rol!=="ADMINISTRADOR")throw new Error("Solo administrador");return await listarComentariosGestionEncargadoV16()},async depurar(registros){if(!Ut)await Ba();if(Ut.perfil.rol!=="ADMINISTRADOR")throw new Error("Solo administrador");let {data,error}=await po.rpc("v16_gestion_v2_depurar_comentarios_encargado",{p_registros:registros});if(error)throw new Error(error.message);return data}};window.google={script:{run:zl()}};window.importarReplica=async e=>{if(e)try{if(await Ba(),Ut.perfil.rol!=="ADMINISTRADOR"||Ut.meta.revision!==0)throw new Error("Solo se importa una vez, con administrador y r\xE9plica vac\xEDa.");let t=JSON.parse(await e.text());if(t.formato!=="V16-SUPABASE-REPLICA-1")throw new Error("Formato de respaldo incorrecto.");if(!confirm("\xBFImportar fuentes, comentarios y consulta compartida en esta r\xE9plica vac\xEDa? Google no se modificar\xE1."))return;let r=t.fuentes,a=fo(r),n=new Map;for(let i of Object.keys(r)){if(!Bc.includes(i))throw new Error("Fuente no v\xE1lida");let s=a.validate(i,r[i]);n.set(i,{...s,archivo:e.name,fecha:t.exportado,usuario:Ut.perfil.usuario})}if(!r["PDV LISTA"])throw new Error("Falta PDV LISTA en el respaldo.");Ua=r,Xl=0,ti=n,Lc=[...(t.gestion||[]).map(i=>({type:"gestion",value:i})),...(t.resumen||[]).map(i=>({type:"resumen",value:i})),...(t.consulta||[]).map(i=>({type:"consulta",value:i}))],document.getElementById("migrationStatus").textContent="Importando; espere la confirmaci\xF3n\u2026",await Gl(),document.getElementById("migrationStatus").textContent="Migraci\xF3n guardada. Pulse Actualizar."}catch(t){document.getElementById("migrationStatus").textContent="No se confirm\xF3 la migraci\xF3n: "+t.message}};window.addEventListener("beforeunload",e=>{ti.size&&(e.preventDefault(),e.returnValue="Hay fuentes preparadas sin guardar.")});})();
+};window.V16GestionSlaApi={async ejecutar(accion,payload={}){if(!Ut)await Ba();const write=["guardar_parametros","guardar_precios","iniciar_carga","guardar_bloque","publicar_carga","cancelar_carga"].includes(accion);v16AssertModule("sla_paquetes",write?"ejecutar":"ver");let{data,error}=await po.rpc("v16_gestion_v2_sla_paquetes",{p_accion:accion,p_payload:payload});if(error)throw new Error(error.message);return data},async zonificacion(accion,payload={}){if(!Ut)await Ba();const write=["iniciar_carga","guardar_bloque","publicar_carga","cancelar_carga"].includes(accion);v16AssertModule("sla_paquetes",write?"ejecutar":"ver");let{data,error}=await po.rpc("v16_gestion_v2_sla_zonificacion",{p_accion:accion,p_payload:payload});if(error)throw new Error(error.message);return data},async catalogo(){if(!Ut)await Ba();v16AssertModule("sla_paquetes","ver");return JSON.parse(JSON.stringify(Ut.catalogo||[]))}};window.v16DepuracionComentarios={async listar(){if(!Ut)await Ba();if(Ut.perfil.rol!=="ADMINISTRADOR")throw new Error("Solo administrador");return await listarComentariosGestionEncargadoV16()},async depurar(registros){if(!Ut)await Ba();if(Ut.perfil.rol!=="ADMINISTRADOR")throw new Error("Solo administrador");let {data,error}=await po.rpc("v16_gestion_v2_depurar_comentarios_encargado",{p_registros:registros});if(error)throw new Error(error.message);return data}};window.google={script:{run:zl()}};window.importarReplica=async e=>{if(e)try{if(await Ba(),Ut.perfil.rol!=="ADMINISTRADOR"||Ut.meta.revision!==0)throw new Error("Solo se importa una vez, con administrador y r\xE9plica vac\xEDa.");let t=JSON.parse(await e.text());if(t.formato!=="V16-SUPABASE-REPLICA-1")throw new Error("Formato de respaldo incorrecto.");if(!confirm("\xBFImportar fuentes, comentarios y consulta compartida en esta r\xE9plica vac\xEDa? Google no se modificar\xE1."))return;let r=t.fuentes,a=fo(r),n=new Map;for(let i of Object.keys(r)){if(!Bc.includes(i))throw new Error("Fuente no v\xE1lida");let s=a.validate(i,r[i]);n.set(i,{...s,archivo:e.name,fecha:t.exportado,usuario:Ut.perfil.usuario})}if(!r["PDV LISTA"])throw new Error("Falta PDV LISTA en el respaldo.");Ua=r,Xl=0,ti=n,Lc=[...(t.gestion||[]).map(i=>({type:"gestion",value:i})),...(t.resumen||[]).map(i=>({type:"resumen",value:i})),...(t.consulta||[]).map(i=>({type:"consulta",value:i}))],document.getElementById("migrationStatus").textContent="Importando; espere la confirmaci\xF3n\u2026",await Gl(),document.getElementById("migrationStatus").textContent="Migraci\xF3n guardada. Pulse Actualizar."}catch(t){document.getElementById("migrationStatus").textContent="No se confirm\xF3 la migraci\xF3n: "+t.message}};window.addEventListener("beforeunload",e=>{draft12&&(e.preventDefault(),e.returnValue="Hay fuentes preparadas sin guardar.")});})();
 /*! Bundled license information:
 
 xlsx/xlsx.mjs:

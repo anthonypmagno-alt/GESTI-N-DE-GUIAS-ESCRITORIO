@@ -1,0 +1,70 @@
+#published15[hidden],#notice15[hidden],#stopLocal15[hidden],#sourceBackgroundProgress[hidden]{display:none!important}
+#desktopLocalPanel,.panel#sharedHint15 {padding:16px 18px;background:#fff;border:1px solid #cbd9e7;border-radius:12px}
+#desktopLocalPanel button,#sourceUploadPanel button{font-size:12px;line-height:1.35;border-radius:7px;padding:8px 11px;cursor:pointer}
+#desktopLocalPanel button:disabled,#sourceUploadPanel button:disabled{opacity:.56;cursor:default}
+#desktopLocalPanel #d11PreviewBtn,#sourceUploadPanel #guardarFuentesBtn{background:#155e9a;color:white}
+#desktopLocalPanel #d11PublishBtn{background:#06745d}
+#desktopLocalPanel #d11PublishBtn:disabled{background:#627488}
+#desktopLocalPanel #d11Badge{font-size:12px;max-width:70%;overflow-wrap:anywhere}
+#desktopLocalPanel #d11Status,#sharedHint15{font-size:13px;line-height:1.5;color:#37516b}
+#notice15{margin-top:12px;padding:10px 12px;border-left:3px solid #13856a;border-radius:4px;background:#eaf8f2;color:#125a49;font-size:13px;overflow-wrap:anywhere}
+#notice15.fail,#regionHint15,.sourceLine15.bad{background:#fff0eb;color:#922c18;border-color:#c23a26}
+#sourceRegionPanel{width:min(690px,93vw);border:0;box-shadow:0 18px 60px #10274635;border-radius:14px;color:#183858;padding:22px;font:14px/1.5 system-ui}
+#sourceRegionPanel::backdrop,#d11Modal::backdrop{background:#0f233a73}
+#sourceRegionPanel h2{margin:0;font-size:19px}
+#sourceRegionOptions{max-height:50vh;overflow:auto;display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:12px 0}
+#sourceRegionOptions label{border:1px solid #d4dfe9;padding:10px;border-radius:8px;margin:0!important;cursor:pointer;align-items:center}
+#sourceRegionOptions label:has(:checked){border-color:#84b0dc;background:#eff6fe}
+#sourceRegionOptions input{width:16px;height:16px;accent-color:#185c96}
+#regionHint15:not(:empty){margin-bottom:10px;padding:8px}
+#sourceBackgroundProgress{font-size:13px;overflow-wrap:anywhere}
+#timeLocal15{float:right;color:#4c6378}
+#sourceUploadPanel .source-upload-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+#sourceUploadPanel .source-card{background:#fff;border-color:#cedbe7;display:flex;flex-direction:column;gap:6px;min-width:0;align-items:stretch}
+#sourceUploadPanel .source-card .source-card-head{align-items:center;margin-bottom:4px}
+#sourceUploadPanel .source-card .source-status{flex-shrink:0;font-size:11px;white-space:nowrap}
+#sourceUploadPanel .source-meta{min-height:0;font-size:12px;margin:3px 0;overflow-wrap:anywhere}
+#sourceUploadPanel .source-card .source-note{font-size:11px;line-height:1.4}
+#sourceUploadPanel .source-card>button{align-self:flex-start;margin-top:auto}
+#sourceEnvioSeleccionados{display:none}
+.sourceLine15{font-size:12px;line-height:1.45;padding:6px 9px;border-radius:6px;margin:4px 0;overflow-wrap:anywhere}
+.sourceLine15 b{display:block;margin-bottom:2px}
+.sourceLine15.remote{background:#f1f5f9;color:#41566b}
+#sourceUploadPanel .source-status[data-tone="wait"],.sourceLine15.wait{background:#fff3ce;color:#724100}
+#sourceUploadPanel .source-status[data-tone="ok"]{background:#e4f2ff;color:#125888}
+#sourceUploadPanel .source-status[data-tone="bad"]{background:#ffe3dc;color:#922c18}
+#sourceUploadPanel .source-status[data-tone="local"],.sourceLine15.local{background:#e7f7f1;color:#105c4f}
+#d11Changes>p{margin:7px 0 0}
+#d11Modal{color:#183858}
+#d11Modal button,#d11Modal select,#d11Modal input{font-size:12px}
+#d11Modal table{table-layout:auto}
+#d11Modal table th,#d11Modal td{white-space:normal;min-width:70px}
+#d11Modal table td:first-child{white-space:nowrap}
+#sourceUploadPanel .source-card:has([data-tone="local"]){border-color:#7ec7b1}
+#sharedHint15,#sourceUploadToggle,#desktopLocalPanel{scroll-margin-top:120px}
+#d11Changes table{min-width:825px}
+#d11Changes td:first-child{text-align:left;font-weight:700;color:#183858}
+#d11Changes th,#d11Changes td{white-space:nowrap}
+#d11Changes .source-status{display:inline-block}
+#d11Changes .source-status[data-tone=ok]{background:#e4f2ff;color:#125888}
+#d11Changes .source-status[data-tone=bad]{background:#ffe3dc;color:#922c18}
+#d11Changes .source-status[data-tone=wait]{background:#fff3ce;color:#724100}
+#d11Changes .source-status[data-tone=local]{background:#e7f7f1;color:#105c4f}
+#sourceUploadPanel .source-actions,#guardadoFuentesEstado{font-size:12px;overflow-wrap:anywhere}
+#sourceUploadPanel button.clear15{border:0;color:#1a5786;background:#f1f6fb;cursor:pointer;margin-bottom:3px;padding:5px 8px}
+#sourceUploadPanel .source-card button[onclick*="cargarFuenteOperativaPortal"]{border:none;background:#22578c;color:white;font-weight:700}
+#sourceUploadPanel .source-card button[onclick*="cargarFuenteOperativaPortal"]:disabled{background:#f1f5f9;color:#53627a;opacity:1}
+#sourceUploadPanel .source-card:has(#sourceBrechaFile){order:-1}
+#sourceUploadPanel .source-card:has(#sourcePdvFile),#sourceUploadPanel .source-card:has(#sourceEnvioFile){order:-2}
+#sourceUploadPanel .source-card:has(#sourceDespachosFile){order:-1}
+#sourceUploadPanel .source-card>.source-meta{order:1}
+#sourceUploadPanel .source-card>.source-note{order:2}
+#sourceUploadPanel .source-card>button,#sourceUploadPanel .source-card>.source-actions{order:3}
+#d11Modal .summaryLocal15 td,#d11Modal .summaryLocal15 th{font-size:11px;min-width:54px;text-align:center!important;padding:4px!important}
+#d11Modal .summaryLocal15 button{white-space:nowrap;font-size:11px;padding:5px 6px}
+#d11Modal .summaryLocal15 tr>*:first-child{background:#f1f5f9;position:sticky;left:0;z-index:1}
+#d11Modal .summaryLocal15 tr>th:first-child{z-index:2}
+#d11Modal .summaryLocal15 td:nth-child(4){background:#ffefd0}
+#d11Modal .summaryLocal15 td:nth-child(5){background:#ffebef}
+#d11Modal .summaryLocal15 td:nth-child(6){background:#e8f6ff}
+#btnDescargarExcelCompleto[hidden],body:has(#published15[hidden]) #btnDescargarExcelCompleto{display:none!important}

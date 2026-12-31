@@ -52,8 +52,8 @@ async function main(){
  return {filas:x.entrada.filas,meta:{filas:x.entrada.filas.length-1},cambio:delta.delta(x.base,x.entrada.filas)}
 }},GestionDesktopStore:{actual:s=>st[s],leer:async s=>st[s],cambiar:async(s,fn)=>{localWrites++;return st[s]=fn(st[s])},abrir:async()=>{},cerrar(){}},dispatchEvent(){}},
   ha:{norm:x=>x.toUpperCase(),pdvKey:x=>x},uo:rows=>({guias:rows.map(x=>({...x,casosResumen:[{pdv:x.pdv,categoria:'h720NoDevuelto'}]}))}),a4:()=>null,
-  Ut:{perfil:{rol:'ADMINISTRADOR',usuario:'TEST'},meta:{revision:5},fuentes:{'EXPORTACION GUIAS':{}},catalogo:[]},Ua:null,Xl:null,ti:new Map(),La:currentRows,Lc:null,Bc:['EXPORTACION GUIAS'],
-  ra:async(method,payload)=>{readCalls++;if(method==='inicio')return {perfil:{rol:'ADMINISTRADOR',usuario:'TEST'},meta:{revision},fuentes:{'EXPORTACION GUIAS':{}},catalogo:[]};if(method==='source')return a.slice(payload.offset,payload.offset+1000);throw Error('unexpected '+method);},
+  Ut:{perfil:{rol:'ADMINISTRADOR',usuario:'TEST'},meta:{revision:5},fuentes:{'EXPORTACION GUIAS':{}},catalogo:[]},Ua:null,Xl:null,ti:new Map(),La:currentRows,Lc:null,Bc:['EXPORTACION GUIAS','PDV LISTA'],
+  ra:async(method,payload)=>{readCalls++;if(method==='inicio')return {perfil:{rol:'ADMINISTRADOR',usuario:'TEST'},meta:{revision},fuentes:{'EXPORTACION GUIAS':{},'PDV LISTA':{}},catalogo:[]};if(method==='source')return a.slice(payload.offset,payload.offset+1000);throw Error('unexpected '+method);},
   Kl:()=>ctx.Ut.perfil,desktopClasificarV2:async()=>({guias:[],calculadoEn:Date.now()}),Ba:async()=>{}, normalizarMunicipioExportacionV1834:x=>x,fo:()=>({validate:(t,r)=>({filas:r.length-1}),filterRegions:(t,r)=>r}),
   Uc:()=>({}),Wl:()=>({revision}),v16ObtenerPublicacionPendiente:()=>null,v16GuardarPublicacionPendiente(){},v16QuitarPublicacionPendiente(){},
   v16AvisoCarga(){},s4:async()=>({records:[],catalog:[]}),ho:async(kind,rows,extra,base)=>{blocks.push({kind,rows,extra,base});return '00000000-0000-0000-0000-000000000001';},
@@ -74,19 +74,27 @@ async function main(){
  assert.equal(readCalls,0);await local.sincronizar();assert.equal(snapshotCalls,1);assert(local.estado().sinGuardar);assert.equal(st.fuentes.base,null);assert.equal(localWrites,0);
  await local.guardar();assert.equal(localWrites,1);assert.equal(st.fuentes.base,5);
  const reads=readCalls;
+ const list=await ctx.d11Stage({tipo:'PDV LISTA',filas:a,nombreArchivo:'pdv-identico.xlsx'});
+ assert(list.sinCambios);
+ const lastRead=local.estado().detalle['PDV LISTA'].checked.loadedAt;
+ assert(lastRead);
  const no=await ctx.d11Stage({tipo:'EXPORTACION GUIAS',filas:a,nombreArchivo:'demo'});
- assert(no.sinCambios);assert.equal(writeCalls,0);assert.equal(Object.keys(st.fuentes.edits).length,0);
+ assert(no.sinCambios);assert(local.estado().detalle['EXPORTACION GUIAS'].checked.unchanged);assert.equal(writeCalls,0);assert.equal(Object.keys(st.fuentes.edits).length,0);
  const yes=await ctx.d11Stage({tipo:'EXPORTACION GUIAS',filas:b,nombreArchivo:'demo'});
- assert(!yes.sinCambios);assert.equal(writeCalls,0);assert(!st.fuentes.edits['EXPORTACION GUIAS']);assert(local.estado().sinGuardar);
+ assert(!yes.sinCambios);assert.equal(local.estado().detalle['EXPORTACION GUIAS'].local.archivo,'demo');assert.equal(local.estado().detalle['EXPORTACION GUIAS'].saved,false);assert.equal(writeCalls,0);assert(!st.fuentes.edits['EXPORTACION GUIAS']);assert(local.estado().sinGuardar);
  await assert.rejects(local.publicarFuentes(),/Guardar local/);await assert.rejects(local.sincronizar(),/referencia/);
  const working=local.previsualizar();
  await assert.rejects(local.publicarFuentes(),/Espera/);await working;await local.previsualizar();await local.previsualizar(true);
  assert.equal(processCalls,1);assert.equal(planCalls,1);assert.equal(readCalls,reads);assert.equal(localWrites,1);assert.equal(writeCalls,0);
  await local.guardar();assert.equal(st.fuentes.edits['EXPORTACION GUIAS'].delta.modificadas,800);
- assert(!local.estado().sinGuardar);assert(local.estado().procesado);assert.equal(localWrites,2);
+ assert(!local.estado().sinGuardar);assert(local.estado().procesado);assert.equal(localWrites,2);assert(local.estado().detalle['EXPORTACION GUIAS'].saved);assert(local.estado().detalle['EXPORTACION GUIAS'].processedAt);
  console.log('Preparación y análisis: sin lecturas remotas ni guardados automáticos. Reutilización de cálculo y plan: OK.');
  revision=6;await assert.rejects(local.publicarFuentes(),/revisión del servidor cambió/i);assert.equal(writeCalls,0);
- revision=5;const sending=local.publicarFuentes();await assert.rejects(local.previsualizar(),/Espera/);await sending;assert.equal(readCalls,reads);assert.equal(processCalls,1);assert.equal(planCalls,1);assert.equal(snapshotCalls,1);assert.equal(writeCalls,1);assert.equal(st.fuentes.pending,null);assert.equal(Object.keys(st.fuentes.edits).length,0);assert.equal(st.fuentes.history[0].revision,6);assert.equal(blocks.length,1);assert.equal(blocks[0].kind,'fuente');assert(blocks[0].rows.length<900);assert.equal(st.fuentes.base,6);
+ revision=5;const sending=local.publicarFuentes();await assert.rejects(local.previsualizar(),/Espera/);await sending;assert.equal(readCalls,reads);assert.equal(processCalls,1);assert.equal(planCalls,1);assert.equal(snapshotCalls,1);assert.equal(writeCalls,1);assert.equal(st.fuentes.pending,null);assert.equal(Object.keys(st.fuentes.edits).length,0);assert.equal(st.fuentes.history[0].revision,6);assert.equal(blocks.length,1);assert.equal(blocks[0].kind,'fuente');assert(blocks[0].rows.length<900);assert.equal(st.fuentes.base,6);assert.equal(local.estado().detalle['EXPORTACION GUIAS'].remote.revision,6);assert(local.estado().detalle['EXPORTACION GUIAS'].remote.confirmedAt);
+ assert.equal(local.estado().detalle['PDV LISTA'].lastRead.loadedAt,lastRead);
+ assert.equal(local.estado().detalle['PDV LISTA'].lastRead.archivo,'pdv-identico.xlsx');
+ assert(!local.estado().detalle['PDV LISTA'].local);
+ assert.equal(local.estado().detalle['EXPORTACION GUIAS'].lastRead.archivo,'demo');
  await ctx.d11Queue({fila:2,guia:'A',comentario:'Local',cierre:'NO',comentarioVisiblePDV:true});
  assert.equal(writeCalls,1);assert(st.revisiones.queue.A.tarjeta.cola);assert.equal(ctx.La[0].comentario,'Inicial');assert.equal(local.overlay(ctx.La)[0].comentario,'Local');
  currentRows[0].gestionRevision=1;currentRows[0].comentario='Otro';

@@ -29,7 +29,10 @@
     const e=epoch,id=owner;if(!id)throw new Error('Inicia sesión como administrador.');
     if(cache[section])return cache[section];
     const r=await call('workspace_leer',{owner:id,section});
-    alive(e,id);versions[section]=r.version;cache[section]=r.payload?validate(section,JSON.parse(r.payload)):empty(section);
+    alive(e,id);
+    let value=r.payload?JSON.parse(r.payload):empty(section);
+    if(section==='fuentes'&&window.GestionPack15)value=await window.GestionPack15.decode(value);
+    alive(e,id);versions[section]=r.version;cache[section]=validate(section,value);
     return cache[section];
   }
   function cambiar(section, fn){
@@ -37,7 +40,9 @@
     const job=tail.then(async()=>{
       alive(e,id);const previous=await leer(section);
       const next=validate(section,fn(previous));
-      const version=await call('workspace_guardar',{owner:id,section,expected:versions[section],payload:JSON.stringify(next)});
+      const payload=section==='fuentes'&&window.GestionPack15?await window.GestionPack15.encode(next):JSON.stringify(next);
+      alive(e,id);
+      const version=await call('workspace_guardar',{owner:id,section,expected:versions[section],payload});
       alive(e,id);versions[section]=version;cache[section]=next;return next;
     });
     tail=job.catch(()=>{});return job;

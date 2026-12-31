@@ -11,7 +11,7 @@ for(const [id,label] of Object.entries(fields)){
  const l=document.createElement('label'),s=document.createElement('select');s.id='dp'+id;s.multiple=true;s.size=4;s.onchange=filter;l.append(label,s);$('Filters').append(l)
 }
 opts($('State'),states.slice(1),states[0]);opts($('Band'),M.bands.map((v,i)=>v+' · '+C.PAGOS[i]+'%'),'Todos los tramos');
-function lock(on){busy=on;root.querySelectorAll('input,select,button,textarea').forEach(e=>{if(e!==$('Stop'))e.disabled=on});if(!on){$('Stop').hidden=true;if(base)pageButtons()}}
+function lock(on){busy=on;window.GestionLocal11UI?.render();root.querySelectorAll('input,select,button,textarea').forEach(e=>{if(e!==$('Stop'))e.disabled=on});if(!on){$('Stop').hidden=true;if(base)pageButtons()}}
 async function run(fn){
  if(busy)return;
  const id=epoch;

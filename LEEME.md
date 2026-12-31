@@ -1,8 +1,78 @@
-# Gestión de Guías V2 · Escritorio 1.4.0
+# Gestión de Guías V2 · Escritorio 1.5.0
 
-Esta edición de Gestión V2 está pensada para el administrador de Windows. Los encargados y los PDV siguen usando la web. El análisis usa los rangos de V18.45 y reconoce Salida TR1/2 a destino de JUNIN.CEDIS hacia Callao.SC.
+Para el administrador de Windows. Los encargados y PDV pueden seguir usando la web. Si ya publicabas correctamente desde 1.4.0, esta actualización no requiere SQL nuevo. Se conservan los rangos de V18.45 y la salida TR1/2 de JUNIN.CEDIS hacia Callao.SC.
 
-## Descarga PDV en escritorio 1.4.0
+## Cargar las guías del día
+
+1. **Sincronizar referencia** descarga la base, el catálogo y la revisión compartida. Hazlo la primera vez o cuando la referencia esté desactualizada. Puedes reutilizar la referencia guardada si sigue vigente.
+2. **Elegir archivos** abre las tarjetas de PDV Lista, Exportación, Track Break y Despachos Ayer. Con solo elegir un Excel aparecerá **Seleccionado**. Puedes actualizar una sola fuente. Las demás conservan sus propios datos y fechas. Si usas **Complementar Exportación**, procesa el complemento por separado.
+3. **Procesar en esta PC** lee los Excel seleccionados uno por uno, calcula las diferencias y abre el análisis local. Para Track Break, elige las regiones en la ventana que aparece y confirma. Si prefieres revisar las fuentes antes de calcular, puedes usar **Preparar seleccionados en PC** y después el paso 3.
+4. Revisa el resumen y el detalle. Cierra la ventana de análisis y pulsa **Guardar local** para conservar la referencia y el borrador cifrados en esta PC. Espera la confirmación de guardado antes de salir. Si vuelves a abrir la aplicación, pulsa el paso 3 para reconstruir el análisis desde los datos guardados.
+5. **Publicar en Supabase** se habilita cuando hay cambios procesados y guardados, sin otra publicación o revisión pendiente. Revisa las altas, los cambios y los retiros antes de confirmar. La aplicación comprueba la revisión remota y transmite las diferencias por bloques. Espera la confirmación con la nueva revisión.
+
+La lectura, el cálculo y el guardado local de las fuentes no envían datos a Supabase. Para reducir el uso de memoria, la tabla compartida se abre con **Ver tabla publicada**. Úsala para consultar lo compartido, los comentarios o los cierres. **Ver análisis local** muestra el borrador. El inicio de sesión, la sincronización, la consulta de datos compartidos y la publicación necesitan conexión.
+
+## Cómo comprobar cada carga
+
+| Lo que ves | Qué significa |
+| --- | --- |
+| Seleccionado | El programa conoce el nombre del archivo. Falta leerlo. |
+| Preparado o Procesado | Los datos nuevos ya están en memoria. La tarjeta indica la hora de Perú, el archivo y el número de filas. |
+| Guardado local | El borrador quedó en esta PC. Falta publicar los cambios. |
+| Sin cambios | Se leyó el Excel y coincidió con la base. La hora de la PC se actualiza. Puedes guardar esa revisión local. Si todo coincide, no hace falta publicar. |
+| Publicado o Confirmado en Supabase | La aplicación recibió confirmación de la publicación. |
+| Revisar o Por verificar | Lee el aviso en pantalla antes de repetir la operación. |
+
+**Última lectura en PC** indica cuándo se leyó cada fuente en este equipo. **Supabase · última carga** indica la última publicación conocida de esa fuente. Es normal que la segunda fecha siga siendo la anterior mientras preparas, guardas o vuelves a leer datos idénticos.
+
+## Actualizar Windows desde 1.4.0
+
+1. Revisa cualquier publicación pendiente y guarda los Excel originales. Cierra la aplicación. Para poder volver a 1.4.0, conserva el instalador anterior y una copia privada de la carpeta `%LOCALAPPDATA%\pe.gestionguias.escritorio`, si existe. Los borradores antiguos se pueden leer en 1.5.0. La versión 1.4.0 no puede abrir las copias grandes que se guarden comprimidas en 1.5.0.
+2. Extrae el ZIP en Descargas. La carpeta interna se llama `GESTION_GUIAS_ESCRITORIO_V1.5.0`. Este paquete contiene el código fuente y el flujo de compilación. El ejecutable instalado se actualiza al ejecutar el instalador del paso 5.
+3. Abre PowerShell en tu repositorio de escritorio, la carpeta que ya contiene `.git`. Comprueba con `git status` que estés en la rama main y hayas guardado tus otros cambios. Usa estas instrucciones si extrajiste el paquete con el nombre predeterminado.
+
+```powershell
+& {
+$origen = Join-Path $HOME 'Downloads\GESTION_GUIAS_ESCRITORIO_V1.5.0_LOCAL\GESTION_GUIAS_ESCRITORIO_V1.5.0'
+if (-not (Test-Path -LiteralPath '.git')) { throw 'Abre PowerShell en la raíz del repositorio de escritorio.' }
+if ((git remote get-url origin) -notmatch 'anthonypmagno-alt/GESTI-N-DE-GUIAS-ESCRITORIO(\.git)?$') { throw 'Revisa el repositorio de destino.' }
+if ((git branch --show-current) -ne 'main' -or (git status --porcelain)) { throw 'Revisa la rama y los cambios pendientes antes de copiar.' }
+if ((Get-Content -LiteralPath (Join-Path $origen 'package.json') -Raw -ErrorAction Stop | ConvertFrom-Json).version -ne '1.5.0') { throw 'Revisa la carpeta del ZIP extraído.' }
+Get-ChildItem -LiteralPath $origen -Force | Copy-Item -Destination . -Recurse -Force -ErrorAction Stop
+(Get-Content package.json -Raw | ConvertFrom-Json).version
+git status
+npm.cmd test
+}
+```
+
+4. Confirma que aparece 1.5.0 y que las pruebas terminan sin errores. Revisa los cambios antes de subirlos. Evita incluir Excel de operación, bases privadas, claves, instaladores o el ZIP.
+
+```powershell
+git add -- .github .gitignore web src-tauri tests sql package.json LEEME.md COMPILAR_WINDOWS.cmd
+git diff --cached --stat
+git commit -m "Desktop 1.5.0 - Procesamiento local y estado por archivo"
+git push
+```
+
+5. Abre [GitHub Actions](https://github.com/anthonypmagno-alt/GESTI-N-DE-GUIAS-ESCRITORIO/actions) y selecciona **Compilar Gestión de Guías (Windows)** → **Run workflow** → **main**. Cuando termine en verde descarga **Gestion-Guias-Escritorio-Windows**, descomprime el artefacto y ejecuta el archivo terminado en `-setup.exe`. Es un instalador sin firma de editor. Si Windows lo bloquea, consulta con TI.
+6. Abre la aplicación con la misma cuenta de Windows e inicia sesión como administrador. Comprueba que el título muestre **1.5.0**. Con el programa abierto también puedes verificar la versión desde PowerShell.
+
+```powershell
+Get-Process -Name 'gestion-guias-desktop' | Select-Object Path, FileVersion
+```
+
+## Si algo queda pendiente
+
+- Durante el procesamiento local puedes cancelar. Revisa las tarjetas de los archivos que terminaron antes de la cancelación. Si hay un error en un Excel, quita la selección de ese archivo o elige uno correcto. Las fuentes ya preparadas quedan disponibles.
+- Si la publicación se interrumpe, pulsa **Verificar publicación pendiente** antes de reintentar. Conserva los Excel y el borrador. **Eliminar carga pendiente** elimina los lotes temporales de esa solicitud.
+- Si cambia la revisión compartida, conserva los Excel y resuelve primero cualquier envío pendiente. Una vez a salvo los originales, puedes descartar el borrador desactualizado, sincronizar y volver a procesar. **Descartar borrador local** elimina también los cambios de fuentes guardados en el borrador.
+- Si Windows cierra la aplicación, anota qué archivo y qué etapa se mostraban. Abre el historial de confiabilidad con `perfmon /rel` y revisa el error de esa hora. El módulo con error y el código de excepción permiten investigar un cierre de la aplicación o de WebView2.
+
+## Análisis del borrador
+
+Los informativos se cuentan aparte de los operativos. Una guía puede tener más de un caso. Filtra por PDV, región, área, encargado, empleado, escaneo, categoría o prefijo de guía. **Recalcular tiempos** actualiza los umbrales sin volver a leer los Excel. El recálculo periódico de la tabla publicada empieza pausado.
+
+## Descarga PDV
 
 1. Ingresa como administrador. Abre **Descarga PDV**. Selecciona Exportación de guía de embarque y Monitoreo de entrada al puerto del nodo (Detalles) en formato .xlsx. Pulsa **Procesar en esta PC**. Puedes seleccionar varios archivos por fuente.
 2. La base contiene una fila por Número de guía de Exportación. Para duplicados se prefiere la última actualización y, en empate, la última fila leída. Se busca la llegada válida más reciente en Monitoreo por número de guía. Se excluyen las guías que solo figuran en Monitoreo. Revisa **PDV distinto** antes de compartir fechas. El resumen conserva el Punto de entrega de Exportación.
@@ -12,7 +82,7 @@ Esta edición de Gestión V2 está pensada para el administrador de Windows. Los
 
 El módulo local funciona sin migraciones adicionales. Si la publicación general de la versión anterior falla con `unknown - unknown`, revisa el parche sql/17_CORREGIR_PUBLICACION_ESCRITORIO.sql. La versión de sql/13 incluida ya contiene la corrección. No repitas migraciones ya instaladas.
 
-## Preparar Supabase para la publicación general de Gestión V2
+## Solo para instalaciones nuevas o incompletas de Supabase
 
 La lectura, la clasificación y el cálculo de diferencias se hacen en tu PC. Solo al confirmar se envían los cambios por bloques secuenciales y, si hay Exportación con Estatus de firma, la lista de guías firmadas. La base valida la revisión, reconstruye las fuentes y confirma los avisos en la misma transacción. Los administradores pueden guardar comentarios y tarjetas en una cola local y enviarlos con Publicar revisiones.
 
@@ -22,36 +92,11 @@ La lectura, la clasificación y el cálculo de diferencias se hacen en tu PC. So
 4. Ejecuta **sql/15_DESKTOP_PDV.sql** una vez. Crea tres funciones para el escritorio sin modificar las de la web. Si falta una dependencia, revisa el mensaje y ejecuta el archivo completo después de resolverla. Verifica con **sql/16_VERIFICAR_PDV.sql**. Deben aparecer tres filas, todas con autenticado verdadero y anónimo falso. No hace falta volver a desplegar la Edge Function.
 5. Antes de usar producción, valida en un proyecto de pruebas una guía con notificación, una que figure firmada en la siguiente carga y una publicación con revisión desactualizada. Las pruebas automáticas locales simulan Supabase.
 
-## Actualizar el escritorio desde 1.2 o 1.3
-
-1. Verifica las publicaciones pendientes antes de actualizar. Conserva tus Excel originales y el instalador anterior. Cierra la aplicación.
-2. Descomprime el paquete en otra carpeta. Copia el contenido de la carpeta interna GESTION_GUIAS_ESCRITORIO_V1.4.0 en tu repositorio privado de escritorio. Deben quedar package.json, web, src-tauri, tests, sql y .github en la raíz del repositorio. Reemplaza los archivos coincidentes y conserva .git. Evita copiar Excel operativos, bases locales, claves, instaladores o el propio ZIP al repositorio.
-3. Abre PowerShell en esa raíz, revisa los archivos con git status y ejecuta los siguientes comandos.
-
-```powershell
-git status
-npm.cmd test
-git add -- .github .gitignore web src-tauri tests sql package.json LEEME.md COMPILAR_WINDOWS.cmd
-git diff --cached --stat
-git commit -m "Desktop 1.4 - Descarga PDV local"
-git push
-```
-
-4. En GitHub, abre Actions → Compilar Gestión de Guías (Windows) → Run workflow → main. Cuando finalice en verde descarga Gestion-Guias-Escritorio-Windows, descomprime el artefacto y ejecuta el archivo terminado en -setup.exe. Este ZIP contiene el código fuente. La compilación del instalador requiere Windows y el flujo incluido, o los requisitos Tauri 2, Node LTS, Rust MSVC, Windows SDK y C++ Build Tools para compilar localmente. El piloto no tiene firma de editor. Si Windows bloquea la instalación, consulta con TI.
-5. Inicia sesión con tu administrador. La aplicación conserva el identificador y el espacio SQLite cifrado por DPAPI de Windows de la versión 1.1. Usa la misma cuenta de Windows y protege el acceso a tu equipo.
-
-## Operación diaria
-
-1. **Sincronizar referencia** descarga las fuentes, el catálogo y la revisión compartida para preparar el cálculo de diferencias. La primera descarga puede tardar. Puedes reutilizar una referencia guardada mientras sea vigente. Si vienes de 1.1 con un borrador pendiente, resuélvelo antes de sustituir la referencia.
-2. **Elegir archivos** te lleva al panel de carga. Selecciona los Excel y pulsa **Preparar archivos en este equipo**. Se conservan las fuentes sin reemplazo. Para añadir guías sin sustituir Exportación, usa Complementar Exportación. Al reemplazar Tracking comprueba las regiones seleccionadas. Revisa el cuadro de cambios de fuentes.
-3. **Procesar y comparar en esta PC** abre el análisis local. Muestra las guías con casos clasificados. Los informativos se cuentan aparte de los operativos y una guía puede tener más de un caso. Filtra por PDV, región, área, encargado, empleado, escaneo, categoría o prefijo de guía. Para ver solo brecha en el PDV elige ese filtro de casos. Usa Recalcular tiempos para actualizar los umbrales sin volver a consolidar las fuentes sin cambios. La actualización periódica de la tabla principal comienza pausada y se puede activar.
-4. **Guardar local** conserva la referencia y el borrador en SQLite cifrado. Puedes guardar antes de procesar. Los cambios sin guardar permanecen en memoria y se pueden perder al cerrar la aplicación. Después de abrir un borrador guardado vuelve a procesar para reconstruir el análisis en memoria. Descartar borrador elimina sus cambios, incluidos los guardados, y mantiene la última referencia guardada.
-5. **Publicar cambios preparados** requiere el borrador guardado y procesado. Comprueba altas, cambios, retiros y fuentes antes de confirmar. La aplicación valida la revisión del servidor y envía el plan incremental de 1.1. Si falta la referencia completa, debes sincronizar antes de procesar. Cada cambio de fuente invalida el cálculo anterior. En caso de conflicto conserva los Excel y el borrador. Una vez resuelta cualquier publicación pendiente, descarta el borrador obsoleto, sincroniza y vuelve a preparar los Excel correctos. Si la respuesta se interrumpe, usa Verificar publicación antes de reintentar. Eliminar carga pendiente descarta los lotes temporales de esa solicitud y conserva el borrador local.
-
 ## Alcance y validación
 
-- La tabla principal consulta la publicación compartida y conserva las revisiones administrativas locales superpuestas. El análisis del borrador está separado y omite comentarios y cierres de la publicación. Su Excel incluye resumen y detalle filtrados. El ZIP genera un PDF y un Excel con QR por PDV. Se limita a 1.500 pares guía/PDV por generación para contener el uso de memoria.
+- **Ver tabla publicada** consulta la publicación compartida y conserva las revisiones administrativas locales superpuestas. El análisis del borrador está separado y omite comentarios y cierres de la publicación. Su Excel incluye resumen y detalle filtrados. El ZIP genera un PDF y un Excel con QR por PDV. Se limita a 1.500 pares guía/PDV por generación para contener el uso de memoria.
 - La sesión, la consulta compartida, la sincronización inicial y la publicación requieren conexión. Después de sincronizar, la preparación y el análisis de las fuentes operativas se realizan localmente. Las acciones explícitas de comentarios administrativos, catálogo, Consulta desde Excel y otros componentes usan funciones propias y pueden requerir conexión. Publica o resuelve las revisiones de gestión pendientes antes de publicar fuentes.
 - El cálculo se ejecuta en JavaScript en segundo plano. Rust y SQLite proporcionan un índice auxiliar de búsqueda separado de la tabla publicada. El programa puede filtrar con JavaScript si el índice no está disponible. La reducción de transferencia depende de cuántas filas cambien. El servidor sigue reconstruyendo las matrices completas. No se garantiza una velocidad concreta.
 - Las pruebas JavaScript de lectura y clasificación usan 14.000 guías y 2.000 filas de Tracking sintéticas. La muestra de consolidación produjo 11.600 registros iguales al motor de Gestión V2. También se probaron complemento, cabeceras, regiones, casos por PDV, guardado explícito, bloqueo de revisión y recuperación simulada de resultados inciertos.
+- En la prueba de lectura de 24.155 filas de Exportación y 27.705 de Track Break, los dos lectores entregaron los mismos valores operativos. La interfaz se probó con servicios simulados en Chromium. También se verificaron la cancelación, la selección de regiones, la detección de un archivo sin cambios, el guardado y la reapertura. Los Excel de operación no están en este paquete.
 - Queda validar el instalador, Rust, DPAPI, WebView2, descargas y rendimiento en Windows. No se ejecutó SQL ni se publicó información real. Compara con la web usando las mismas fuentes y hora de cálculo. Prueba con un grupo pequeño y revisa los QR. Evita publicar en producción solo para probar.

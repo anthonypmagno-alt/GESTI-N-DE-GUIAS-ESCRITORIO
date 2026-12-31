@@ -13,13 +13,13 @@
     const a=antes.slice(1),b=despues.slice(1),encabezadosIguales=serial(antes[0])===serial(despues[0]);
     const keyIndex=(h)=>{const keys=(h||[]).map(norm);return keys.findIndex(k=>['NUMERO DE GUIA','NUMERO DE GUIA 运单号','GUIA','NOMBRE SIMPLE'].includes(k));};
     const ka=keyIndex(antes[0]),kb=keyIndex(despues[0]);
-    const grupos=(rows,k)=>{const m=new Map();rows.forEach((r,i)=>{const key=k<0?'#'+i:norm(r?.[k])||'#'+i;const list=m.get(key)||[];list.push(serial(r));m.set(key,list);});return m;};
+    const grupos=(rows,k)=>{const m=new Map();rows.forEach((r,i)=>{const key=k<0?'#'+i:norm(r?.[k])||'#'+i;const list=m.get(key)||[];list.push(r);m.set(key,list);});return m;};
     const ma=grupos(a,ka),mb=grupos(b,kb);
     let nuevas=0,modificadas=0,retiradas=0,iguales=0;
     for(const [k,v] of mb){
       const av=ma.get(k);
       if(!av)nuevas++;
-      else if(encabezadosIguales&&serial(av)===serial(v))iguales++;
+      else if(encabezadosIguales&&igualdad(av,v))iguales++;
       else modificadas++;
     }
     for(const k of ma.keys())if(!mb.has(k))retiradas++;
@@ -35,17 +35,18 @@
   }
   function unsafe(x){return typeof x==='number'?!Number.isSafeInteger(x):x&&typeof x==='object'?Object.values(x).some(unsafe):false;}
   function record(x){
-    const doc=JSON.parse(JSON.stringify(x));for(const k of ['comentario','observacionPDV','estado','cerro','fecha','fechaPDV','comentarioVisiblePDV'])delete doc[k];
+    const doc={...x};for(const k of ['comentario','observacionPDV','estado','cerro','fecha','fechaPDV','comentarioVisiblePDV'])delete doc[k];
     doc.guia=String(doc.guia??'').trim().toUpperCase();return doc;
   }
   function catalog(x){return {pdv:String(x.pdv??''),region:String(x.region??''),area:String(x.area??''),encargado:String(x.encargado??''),aliases:Array.isArray(x.aliases)?x.aliases.map(String):[],despachos:Number(x.despachos??0)};}
   function mapUnique(rows,key,normalize){
-    const m=new Map();for(const raw of rows||[]){const doc=normalize(raw),k=doc[key];if(!k||m.has(k))throw new Error('Clave vacía o repetida: '+key);m.set(k,{raw,doc});}return m;
+    const m=new Map();for(const raw of rows||[]){const doc=normalize(raw),k=doc[key];if(!k||m.has(k))throw new Error('Clave vacía o repetida: '+key);m.set(k,raw);}return m;
   }
   function docDelta(before,after,key,normalize){
     const old=mapUnique(before,key,normalize),next=mapUnique(after,key,normalize);const ops=[];let altas=0,cambios=0,bajas=0,iguales=0;
-    for(const [k,v] of next){
-      const u=old.get(k);if(u&&!unsafe(u.doc)&&!unsafe(v.doc)&&stable(u.doc)===stable(v.doc)){iguales++;continue;}
+    for(const [k,raw] of next){
+      const v={raw,doc:normalize(raw)};
+      const u=old.has(k)?{doc:normalize(old.get(k))}:null;if(u&&!unsafe(u.doc)&&!unsafe(v.doc)&&stable(u.doc)===stable(v.doc)){iguales++;continue;}
       if(u)cambios++;else altas++;
       ops.push({op:'upsert',[key]:k,doc:v.raw});
     }
