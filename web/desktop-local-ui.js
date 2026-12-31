@@ -22,6 +22,7 @@
   el('d11Status').textContent=(s.referencia?'Referencia '+s.base+' · ':'')+format(n)+(n===1?' fuente modificada · ':' fuentes modificadas · ')+format(m)+(m===1?' revisión local. ':' revisiones locales. ')+(locked?'Espera a que termine la tarea actual.':reason);
   const disabled=(id,rule)=>{const e=el(id);e.disabled=!!rule;e.title=rule?(locked?'Hay una operación en curso.':reason):''};
   disabled('d12SyncBtn',locked||s.pendiente||s.sinGuardar||n);
+  disabled('vincularJunin46',locked||s.pendiente||!s.referencia||selected);
   disabled('d12SaveBtn',locked||s.pendiente||!s.sinGuardar);
   disabled('d11PublishBtn',locked||selected||!n||m||s.pendiente||changed||s.sinGuardar||!s.procesado);
   disabled('d11PreviewBtn',locked||!s.referencia||s.pendiente);
@@ -194,7 +195,14 @@
   b.append(node('h3','Publicaciones de fuentes confirmadas por esta instalación'));
   b.append(table(['Fecha','Revisión base','Revisión confirmada','Fuentes','Registros escritos'],s.historial.map(x=>[ui.date(x.fecha),x.base,x.revision??'Verificar en web',x.fuentes.join(', '),x.counts?.registros_actualizados??'—'])));
  }
- window.GestionLocal11UI={render,prepare,published,sync,save,preview,publishSources,discardSources,publishRevisions,history,close,limpiar(){epoch++;ui.clear();close();}};
+ async function vincularJunin(){
+  if(ui.selected().length)return toast('Termina primero la selección de archivos.',false);
+  return run('Revisando JUNIN.CEDIS en la referencia local…',async alive=>{
+    const r=await window.vincularCentroJunin46();
+    if(alive())ui.message(r.message);
+  });
+ }
+ window.GestionLocal11UI={render,vincularJunin,prepare,published,sync,save,preview,publishSources,discardSources,publishRevisions,history,close,limpiar(){epoch++;ui.clear();close();}};
  window.addEventListener('desktop11-cambio',render);document.addEventListener('DOMContentLoaded',()=>{render();el('d11Modal').addEventListener('close',()=>{if(!el('d11Modal').open){clearPreview();el('d11ModalBody').replaceChildren()}});});
  window.addEventListener('beforeunload',e=>{if(api()?.estado().sinGuardar){e.preventDefault();e.returnValue='';}});
 })();

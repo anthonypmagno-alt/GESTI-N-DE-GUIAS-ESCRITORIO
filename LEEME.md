@@ -1,6 +1,26 @@
-# Gestión de Guías V2 · Escritorio 1.5.0
+# Gestión de Guías V2 · Escritorio 1.6.0
 
-Para el administrador de Windows. Los encargados y PDV pueden seguir usando la web. Si ya publicabas correctamente desde 1.4.0, esta actualización no requiere SQL nuevo. Se conservan los rangos de V18.45 y la salida TR1/2 de JUNIN.CEDIS hacia Callao.SC.
+**ADMINISTRADOR** conserva las cargas, la preparación en la PC, el guardado local y la publicación manual. **ENCARGADO** puede iniciar sesión para consultar la tabla publicada de los PDV que tiene autorizados y abrir el detalle. La vista del encargado requiere conexión. El portal web sigue disponible para gestionar comentarios y notificaciones y para el rol PDV.
+
+Si ya publicabas desde 1.4.0 o 1.5.0 y tienes los permisos por módulo en la web, este cambio no requiere SQL nuevo ni volver a desplegar funciones. Para generar e instalar la aplicación, sigue **Actualizar Windows** más abajo. Este ZIP contiene el proyecto fuente.
+
+## Vincular JUNIN.CEDIS una sola vez
+
+La web 18.46 y el escritorio 1.6.0 usan el mismo catálogo. Si ya confirmaste la publicación desde la web, continúa en **Verificar la cuenta**. Como administrador, actualiza la referencia del escritorio antes de preparar tu próxima publicación. Resuelve antes cualquier envío o borrador pendiente.
+
+1. Entra como administrador. Pulsa **1. Sincronizar referencia**. Parte de una referencia vigente y sin otras cargas pendientes. No hace falta volver a seleccionar los Excel.
+2. En la sección de carga, pulsa **Vincular JUNIN.CEDIS**. Revisa que el área y la región propuestas sean las correctas. Se usan los nombres exactos de los PDV JUN-xx del área Junín en PDV LISTA. Si hay fichas duplicadas, regiones incompatibles o un alias en conflicto, revisa el catálogo antes de continuar.
+3. Confirma la preparación en esta PC. La ficha nueva se crea con el campo ENCARGADO vacío. Se mantienen los perfiles de usuario. Si aparece **ya figura**, comprueba el alcance de la cuenta. Si hiciste la vinculación en un borrador anterior, comprueba que esté publicado.
+4. Pulsa **3. Procesar en esta PC**, comprueba el resumen y cierra la vista de análisis. Pulsa **4. Guardar local**. Después pulsa **5. Publicar en Supabase** y revisa las diferencias. Solo tras confirmar se envía el cambio del catálogo junto con los registros recalculados. Las cuentas autorizadas para el área, la región o el punto tendrán acceso a sus guías. Espera la confirmación y comprueba la revisión.
+5. Mantén JUNIN.CEDIS en las siguientes cargas de PDV LISTA. Si un Excel posterior lo omite, se te ofrecerá conservar la ficha. Si cancelas esa propuesta, se detiene la sustitución de la lista.
+
+## Verificar la cuenta
+
+- En **Usuarios → Editar alcance** comprueba que la cuenta esté activa y tenga el rol **ENCARGADO**, el permiso **Ver** en **Gestión de guías V2** y el nombre exacto de Junín del catálogo. Por ejemplo, si el área de los PDV es Junín/胡宁, elige esa misma opción. Si necesita únicamente el CEDIS, asigna directamente JUNIN.CEDIS. No es necesario conceder toda la región.
+- Cierra la sesión y vuelve a entrar con la cuenta del encargado. Usa **Actualizar** para leer la publicación más reciente. En **Resumen por PDV**, elige JUNIN.CEDIS. Pulsa una cifra para abrir el detalle o filtra por **Salidos del PDV** y **Cola larga**. El número de guías únicas incluye informativos y puede diferir del total operativo de la web.
+- Si la ficha está autorizada y no hay casos visibles, se muestra un aviso. Pulsa **Limpiar** y revisa los archivos publicados. Las salidas requieren la operación Salida TR1/2 a destino desde JUNIN.CEDIS con siguiente parada Callao.SC. La vinculación no recupera filas que se hubieran excluido de las fuentes.
+- No se muestran las fuentes, borradores locales ni controles del administrador en la vista del encargado. Si el permiso de módulo no se puede comprobar, el acceso se detiene. Revisa la conexión y los permisos del usuario.
+- Se verificaron en Chromium la consulta, los filtros, el detalle, el cierre de sesión y la revocación del permiso al actualizar, con servicios simulados. Las reglas de alcance se ensayaron en una base local. Falta la comprobación en Windows y con la cuenta real.
 
 ## Cargar las guías del día
 
@@ -25,19 +45,19 @@ La lectura, el cálculo y el guardado local de las fuentes no envían datos a Su
 
 **Última lectura en PC** indica cuándo se leyó cada fuente en este equipo. **Supabase · última carga** indica la última publicación conocida de esa fuente. Es normal que la segunda fecha siga siendo la anterior mientras preparas, guardas o vuelves a leer datos idénticos.
 
-## Actualizar Windows desde 1.4.0
+## Actualizar Windows desde 1.4.0 o 1.5.0
 
-1. Revisa cualquier publicación pendiente y guarda los Excel originales. Cierra la aplicación. Para poder volver a 1.4.0, conserva el instalador anterior y una copia privada de la carpeta `%LOCALAPPDATA%\pe.gestionguias.escritorio`, si existe. Los borradores antiguos se pueden leer en 1.5.0. La versión 1.4.0 no puede abrir las copias grandes que se guarden comprimidas en 1.5.0.
-2. Extrae el ZIP en Descargas. La carpeta interna se llama `GESTION_GUIAS_ESCRITORIO_V1.5.0`. Este paquete contiene el código fuente y el flujo de compilación. El ejecutable instalado se actualiza al ejecutar el instalador del paso 5.
+1. Revisa cualquier publicación pendiente y guarda los Excel originales. Cierra la aplicación. Para poder volver a 1.4.0, conserva el instalador anterior y una copia privada de la carpeta `%LOCALAPPDATA%\pe.gestionguias.escritorio`, si existe. Los borradores antiguos se pueden leer en 1.6.0. La versión 1.4.0 no puede abrir las copias grandes guardadas con compresión desde 1.5.0.
+2. Extrae el ZIP en Descargas. La carpeta interna se llama `GESTION_GUIAS_ESCRITORIO_V1.6.0`. Este paquete contiene el código fuente y el flujo de compilación. El ejecutable instalado se actualiza al ejecutar el instalador del paso 5.
 3. Abre PowerShell en tu repositorio de escritorio, la carpeta que ya contiene `.git`. Comprueba con `git status` que estés en la rama main y hayas guardado tus otros cambios. Usa estas instrucciones si extrajiste el paquete con el nombre predeterminado.
 
 ```powershell
 & {
-$origen = Join-Path $HOME 'Downloads\GESTION_GUIAS_ESCRITORIO_V1.5.0_LOCAL\GESTION_GUIAS_ESCRITORIO_V1.5.0'
+$origen = Join-Path $HOME 'Downloads\GESTION_GUIAS_ESCRITORIO_V1.6.0_JUNIN\GESTION_GUIAS_ESCRITORIO_V1.6.0'
 if (-not (Test-Path -LiteralPath '.git')) { throw 'Abre PowerShell en la raíz del repositorio de escritorio.' }
 if ((git remote get-url origin) -notmatch 'anthonypmagno-alt/GESTI-N-DE-GUIAS-ESCRITORIO(\.git)?$') { throw 'Revisa el repositorio de destino.' }
 if ((git branch --show-current) -ne 'main' -or (git status --porcelain)) { throw 'Revisa la rama y los cambios pendientes antes de copiar.' }
-if ((Get-Content -LiteralPath (Join-Path $origen 'package.json') -Raw -ErrorAction Stop | ConvertFrom-Json).version -ne '1.5.0') { throw 'Revisa la carpeta del ZIP extraído.' }
+if ((Get-Content -LiteralPath (Join-Path $origen 'package.json') -Raw -ErrorAction Stop | ConvertFrom-Json).version -ne '1.6.0') { throw 'Revisa la carpeta del ZIP extraído.' }
 Get-ChildItem -LiteralPath $origen -Force | Copy-Item -Destination . -Recurse -Force -ErrorAction Stop
 (Get-Content package.json -Raw | ConvertFrom-Json).version
 git status
@@ -45,17 +65,17 @@ npm.cmd test
 }
 ```
 
-4. Confirma que aparece 1.5.0 y que las pruebas terminan sin errores. Revisa los cambios antes de subirlos. Evita incluir Excel de operación, bases privadas, claves, instaladores o el ZIP.
+4. Confirma que aparece 1.6.0 y que las pruebas terminan sin errores. Revisa los cambios antes de subirlos. Evita incluir Excel de operación, bases privadas, claves, instaladores o el ZIP.
 
 ```powershell
 git add -- .github .gitignore web src-tauri tests sql package.json LEEME.md COMPILAR_WINDOWS.cmd
 git diff --cached --stat
-git commit -m "Desktop 1.5.0 - Procesamiento local y estado por archivo"
+git commit -m "Desktop 1.6.0 - Alcance de Junín y consulta de encargados"
 git push
 ```
 
 5. Abre [GitHub Actions](https://github.com/anthonypmagno-alt/GESTI-N-DE-GUIAS-ESCRITORIO/actions) y selecciona **Compilar Gestión de Guías (Windows)** → **Run workflow** → **main**. Cuando termine en verde descarga **Gestion-Guias-Escritorio-Windows**, descomprime el artefacto y ejecuta el archivo terminado en `-setup.exe`. Es un instalador sin firma de editor. Si Windows lo bloquea, consulta con TI.
-6. Abre la aplicación con la misma cuenta de Windows e inicia sesión como administrador. Comprueba que el título muestre **1.5.0**. Con el programa abierto también puedes verificar la versión desde PowerShell.
+6. Abre la aplicación con la misma cuenta de Windows e inicia sesión como administrador. Comprueba que el título muestre **1.6.0**. Con el programa abierto también puedes verificar la versión desde PowerShell.
 
 ```powershell
 Get-Process -Name 'gestion-guias-desktop' | Select-Object Path, FileVersion

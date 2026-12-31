@@ -1,17 +1,20 @@
 <!DOCTYPE html>
-<html lang="es" data-app-build="DESKTOP-1.5.0-V18.45"><head><script>window.V16_GESTION_V2=true;window.GESTION_DESKTOP=true;</script>
+<html lang="es" data-app-build="DESKTOP-1.6.0-V18.46"><head><script>window.V16_GESTION_V2=true;window.GESTION_DESKTOP=true;</script>
 <script src="./config.js"></script>
 <script src="./desktop-workers.js"></script>
 <script src="./desktop-delta.js"></script>
 <script src="./desktop-pack.js"></script><script src="./desktop-store.js"></script>
 <script src="./desktop-source-utils.js"></script>
 <script src="./desktop-analysis12.js"></script>
-<script src="./bridge.js?v=desktop-v15"></script>
+<script src="./junin-cedis.js?v=desktop-160-junin"></script>
+<script src="./bridge.js?v=desktop-160-junin"></script>
+<link rel="stylesheet" href="./desktop-encargado16.css">
+<script src="./desktop-encargado16.js"></script>
   <base target="_top">
 <style>/* v9 */ #v16VerificarPublicacionBtn[hidden],#v16ReintentarPublicacionBtn[hidden],#v16DescartarPublicacionBtn[hidden]{display:none!important}</style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Gestión de guías V2 · DESKTOP-1.5.0-V18.45</title><meta name="app-build" content="DESKTOP-1.5.0-V18.45">
+  <title>Gestión de guías V2 · DESKTOP-1.6.0-V18.46</title><meta name="app-build" content="DESKTOP-1.6.0-V18.46">
   <script type="module" src="./qr-desktop.js"></script>
   
   <style>
@@ -863,7 +866,7 @@
   <section id="login" class="login">
     <div class="login-card">
       <div class="login-icon">🔐</div><h1>Portal de Gestión</h1><label class="page-language-control page-language-control--login" for="pageLanguageLogin"><span>Idioma</span><select id="pageLanguageLogin" data-page-language onchange="cambiarIdiomaComentario(this.value)" aria-label="Idioma de la página"><option value="es">Español</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label>
-      <p>Edición piloto · acceso exclusivo para administradores</p>
+      <p>Administración y consulta de guías para encargados</p>
       <div class="field"><label>USUARIO</label><input id="usuario" autocomplete="username" onkeydown="loginEnter(event)"></div>
       <div class="field"><label>CONTRASEÑA</label><input id="contrasena" type="password" autocomplete="current-password" onkeydown="loginEnter(event)"></div>
       <button id="btnLogin" class="primary" onclick="iniciarLogin()">INGRESAR</button>
@@ -871,9 +874,33 @@
     </div>
   </section>
 
+  <section id="encRoot" hidden aria-label="Gestión de Guías V2 para encargados">
+    <header><div class="bar16"><div><h1>Gestión de Guías V2</h1><span>Tabla publicada · Solo consulta</span></div>
+      <div class="actions16"><strong id="encAccount"></strong><button type="button" id="encRefresh">Actualizar</button><button type="button" id="encExit">Salir</button></div></div>
+    </header>
+    <main>
+      <p id="encStatus" role="status" aria-live="polite"></p>
+      <div id="encData" hidden>
+        <section class="panel16">
+          <div class="bar16"><h2>Resumen por PDV</h2><strong id="encCount"></strong></div>
+          <div class="controls16">
+            <label>Área<select id="encArea"></select></label><label>PDV<select id="encPdv"></select></label>
+            <label>Tipo de caso<select id="encType"></select></label><label>Guía<input type="search" id="encSearch" placeholder="Inicio del número de guía" autocomplete="off"></label>
+            <button id="encClear" type="button">Limpiar</button>
+          </div>
+          <div class="scroll16"><table id="encTable" aria-label="Resumen por horas y PDV"></table></div>
+          <p id="encHint"></p>
+        </section>
+        <section class="panel16">
+          <div class="bar16"><h2 id="encDetailTitle">Detalle de guías</h2><div class="actions16"><span id="encPage"></span><button id="encPrev" type="button">Anterior</button><button id="encNext" type="button">Siguiente</button></div></div>
+          <div class="scroll16"><table id="encDetailTable"><thead><tr><th>Guía</th><th>PDV</th><th>Área</th><th>Caso</th><th>Repartidor</th><th>Última operación</th></tr></thead><tbody id="encDetail"></tbody></table></div>
+        </section>
+      </div>
+    </main>
+  </section>
   <div id="app" class="hidden">
     <header><div class="header-inner">
-      <div><div class="title">📋 Gestión de Guías · Escritorio 1.5 <span class="build-stamp" id="buildStamp">Edición DESKTOP-1.5.0-V18.45</span></div><div class="subtitle">Seguimiento de Brecha, Cola Larga y respuestas de los PDV</div></div>
+      <div><div class="title">📋 Gestión de Guías · Escritorio 1.6 <span class="build-stamp" id="buildStamp">Edición DESKTOP-1.6.0-V18.46</span></div><div class="subtitle">Seguimiento de Brecha, Cola Larga y respuestas de los PDV</div></div>
       <div class="actions"><label class="page-language-control page-language-control--header" for="pageLanguageHeader"><span>Idioma</span><select id="pageLanguageHeader" data-page-language onchange="cambiarIdiomaComentario(this.value)" aria-label="Idioma de la página"><option value="es">Español</option><option value="zh-CN">简体中文</option><option value="en">English</option></select></label><span id="userBadge" class="badge"></span><button id="v16UsersButton" type="button" class="secondary" hidden="">👤 Usuarios</button><button data-module-key="gestion_v2" id="btnDescargarExcelCompleto" hidden class="success" onclick="descargarExcelCompleto()">📥 Excel filtrado · 3 hojas</button><button class="secondary" id="refreshShared15" onclick="cargarDatos(null,true)">Ver tabla publicada</button><button class="danger" onclick="salir()">Salir</button></div>
     </div></header>
 
@@ -881,7 +908,7 @@
       <div class="view-tabs"><button id="tabGestion" data-view-tab="gestion" data-module-key="gestion_v2" class="view-tab active" onclick="mostrarVista('gestion')">Gestión de guías V2</button><button type="button" id="tabDP" data-view-tab="descarga" data-module-key="descarga_pdv" class="view-tab" onclick="mostrarVista('descarga')">Descarga PDV</button><button id="tabExcel" data-view-tab="excel" data-module-key="consulta_excel" class="view-tab" onclick="mostrarVista('excel')">📤 Consulta desde Excel</button><button id="tabComentariosConfig" data-view-tab="comentarios" data-module-key="catalogo_comentarios" class="view-tab" onclick="mostrarVista('comentarios')">⚙️ Catálogo de comentarios</button></div>
       <div id="viewDP" class="app-view hidden">
 <section class="dpBox">
-<div class="dpLine"><h2>Descarga PDV</h2><small>Procesamiento local · Hora de Perú · V1.5.0</small></div>
+<div class="dpLine"><h2>Descarga PDV</h2><small>Procesamiento local · Hora de Perú · V1.6.0</small></div>
 <div class="dpLine">
 <label>1. Exportación de guías · Base<input id="dpExp" type="file" multiple accept=".xlsx"></label>
 <label>2. Monitoreo de entrada · Llegada al PDV<input id="dpMon" type="file" multiple accept=".xlsx"></label>
@@ -931,7 +958,7 @@
       <section id="sourceUploadPanel" class="panel hidden">
         <div class="panel-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Carga de información operativa <span class="readonly-note">SOLO ADMINISTRADOR</span><button type="button" id="sourceUploadToggle" class="secondary" style="margin-left:auto" aria-expanded="true" aria-controls="sourceUploadContent" onclick="toggleCargaOperativa()">Ocultar carga</button></div>
         <div id="sourceUploadContent" class="panel-body"><details hidden><summary>Migración inicial desde Google (opcional)</summary><p>Solo en una réplica vacía. Seleccione el JSON privado generado por ExportarReplica.gs. No suba ese JSON a GitHub.</p><input type="file" accept=".json" onchange="importarReplica(this.files[0])"><span id="migrationStatus" role="status"></span></details>
-          <div class="source-actions" style="margin:12px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guardarFuentesBtn" class="success" onclick="guardarInformacionCargada()">Preparar seleccionados en PC</button><button type="button" id="v16VersionPublicadaBtn" class="secondary" onclick="comprobarVersionPublicadaV9()">Comprobar versión publicada</button><button type="button" id="v16VerificarPublicacionBtn" class="secondary" hidden onclick="verificarPublicacionV9()">Verificar publicación pendiente</button><button type="button" id="v16ReintentarPublicacionBtn" class="secondary" hidden onclick="reintentarPublicacionV9()">↻ Reintentar SOLO publicación</button><button type="button" id="v16DescartarPublicacionBtn" hidden onclick="descartarPublicacionPendienteV19()" style="background:#b91c1c;color:#fff;border:1px solid #991b1b">🗑 Eliminar carga pendiente</button><span id="guardadoFuentesEstado" role="status" style="margin-left:12px"></span></div><p class="source-note">Selecciona los Excel y pulsa <b>Procesar en esta PC</b> para ver el análisis. También puedes preparar fuentes por separado. Las demás conservan su fecha. <b>Guardar local</b> conserva el borrador al cerrar. Solo <b>Publicar en Supabase</b> actualiza las fuentes compartidas.</p><div class="source-upload-grid"><div class="source-card"><div class="source-card-head"><div class="source-card-title">PDV_LISTA — cargar primero</div><span id="sourcePdvStatus" class="source-status">Sin verificar</span></div><input id="sourcePdvFile" class="source-file" type="file" accept=".xlsx,.xls"><div id="sourcePdvMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('PDV LISTA')">Preparar PDV Lista</button></div><div class="source-card"><div class="source-card-head"><div class="source-card-title">Exportación de guías</div><span id="sourceEnvioStatus" class="source-status">Sin verificar</span></div><input id="sourceEnvioFile" class="source-file" type="file" accept=".xlsx,.xls" multiple onchange="mostrarSeleccionExportacionMultiple(this)"><small class="source-note">Puedes elegir varios Excel. Se conserva el escaneo más reciente de cada guía. La fuente compartida se reemplaza al publicar.</small><div id="sourceEnvioSeleccionados" class="source-meta" role="status" aria-live="polite"></div><div id="sourceEnvioMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('EXPORTACION GUIAS')">Preparar Exportación</button></div><div class="source-card" id="sourceEnvioComplementoCard">
+          <div class="source-actions" style="margin:12px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guardarFuentesBtn" class="success" onclick="guardarInformacionCargada()">Preparar seleccionados en PC</button><button type="button" id="vincularJunin46" class="secondary" onclick="GestionLocal11UI.vincularJunin()" title="Revisar la ficha de JUNIN.CEDIS en PDV LISTA y su asignación al área Junín">Vincular JUNIN.CEDIS</button><button type="button" id="v16VersionPublicadaBtn" class="secondary" onclick="comprobarVersionPublicadaV9()">Comprobar versión publicada</button><button type="button" id="v16VerificarPublicacionBtn" class="secondary" hidden onclick="verificarPublicacionV9()">Verificar publicación pendiente</button><button type="button" id="v16ReintentarPublicacionBtn" class="secondary" hidden onclick="reintentarPublicacionV9()">↻ Reintentar SOLO publicación</button><button type="button" id="v16DescartarPublicacionBtn" hidden onclick="descartarPublicacionPendienteV19()" style="background:#b91c1c;color:#fff;border:1px solid #991b1b">🗑 Eliminar carga pendiente</button><span id="guardadoFuentesEstado" role="status" style="margin-left:12px"></span></div><p class="source-note">Selecciona los Excel y pulsa <b>Procesar en esta PC</b> para ver el análisis. También puedes preparar fuentes por separado. Las demás conservan su fecha. <b>Guardar local</b> conserva el borrador al cerrar. Solo <b>Publicar en Supabase</b> actualiza las fuentes compartidas.</p><div class="source-upload-grid"><div class="source-card"><div class="source-card-head"><div class="source-card-title">PDV_LISTA — cargar primero</div><span id="sourcePdvStatus" class="source-status">Sin verificar</span></div><input id="sourcePdvFile" class="source-file" type="file" accept=".xlsx,.xls"><div id="sourcePdvMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('PDV LISTA')">Preparar PDV Lista</button></div><div class="source-card"><div class="source-card-head"><div class="source-card-title">Exportación de guías</div><span id="sourceEnvioStatus" class="source-status">Sin verificar</span></div><input id="sourceEnvioFile" class="source-file" type="file" accept=".xlsx,.xls" multiple onchange="mostrarSeleccionExportacionMultiple(this)"><small class="source-note">Puedes elegir varios Excel. Se conserva el escaneo más reciente de cada guía. La fuente compartida se reemplaza al publicar.</small><div id="sourceEnvioSeleccionados" class="source-meta" role="status" aria-live="polite"></div><div id="sourceEnvioMeta" class="source-meta"></div><button onclick="cargarFuenteOperativaPortal('EXPORTACION GUIAS')">Preparar Exportación</button></div><div class="source-card" id="sourceEnvioComplementoCard">
  <div class="source-card-head"><div class="source-card-title">➕ Complementar Exportación de guías</div><span class="source-status" id="sourceEnvioComplementoStatus">Sin seleccionar</span></div>
  <input id="sourceEnvioComplementoFile" class="source-file" type="file" accept=".xlsx,.xls" multiple onchange="actualizarSeleccionEnvioComplemento()" aria-label="Seleccionar varios Excel para complementar la Exportación sin reemplazarla">
  <div id="sourceEnvioComplementoMeta" class="source-meta" role="status" aria-live="polite"></div>
@@ -1301,8 +1328,12 @@ function mostrarGuiasSeleccionadasQr(registros,campoEmpleado,origen){
     }).withFailureHandler(e=>{btn.disabled=false;btn.textContent="INGRESAR";mostrarErrorLogin(errorTexto(e));}).iniciarSesion(usuario,clave);
   }
 
-  function abrirApp(){const cierre=document.getElementById("tabCierreEvidencias");if(cierre)cierre.hidden=!["ADMINISTRADOR","ENCARGADO"].includes(sesion.rol);const enlaceCentro=document.getElementById("tabCoberturaCentro");if(enlaceCentro)enlaceCentro.hidden=!window.V16ModulePermissions?.canView("descarga_pdv");document.body.classList.toggle("no-summary-comments",sesion.rol==="PDV");document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");actualizarBadgeUsuarioIdioma();document.getElementById("sourceUploadPanel").classList.toggle("hidden",sesion.rol!=="ADMINISTRADOR");document.getElementById("tabComentariosConfig").hidden=sesion.rol!=="ADMINISTRADOR";if(document.getElementById("tabSla"))document.getElementById("tabSla").hidden=!(["ADMINISTRADOR","ENCARGADO"].includes(sesion.rol));window.SlaPaquetesV2?.establecerRol(sesion.rol);window.V16ModulePermissions?.apply();if(window.V16ModulePermissions?.canView("gestion_v2")||window.V16ModulePermissions?.canView("catalogo_comentarios"))cargarCatalogoComentarios();const solicitada=location.hash.replace(/^#/,"");mostrarVista(["gestion","excel","comentarios","descarga"].includes(solicitada)&&(solicitada!=="comentarios"||sesion.rol==="ADMINISTRADOR")&&(solicitada!=="sla"||["ADMINISTRADOR","ENCARGADO"].includes(sesion.rol))?solicitada:"gestion");window.GestionLocal11UI?.render();actualizarBotonesPublicacionV9();}
-  function mostrarLogin(){document.getElementById("login").classList.remove("hidden");document.getElementById("app").classList.add("hidden");}
+  function abrirApp(){
+    if(sesion?.rol==='ENCARGADO')return window.ConsultaGestion16.open(sesion);
+    if(sesion?.rol!=='ADMINISTRADOR')return mostrarLogin();
+    window.ConsultaGestion16.close();document.getElementById('contrasena').value='';
+    const cierre=document.getElementById("tabCierreEvidencias");if(cierre)cierre.hidden=!["ADMINISTRADOR","ENCARGADO"].includes(sesion.rol);const enlaceCentro=document.getElementById("tabCoberturaCentro");if(enlaceCentro)enlaceCentro.hidden=!window.V16ModulePermissions?.canView("descarga_pdv");document.body.classList.toggle("no-summary-comments",sesion.rol==="PDV");document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden");actualizarBadgeUsuarioIdioma();document.getElementById("sourceUploadPanel").classList.toggle("hidden",sesion.rol!=="ADMINISTRADOR");document.getElementById("tabComentariosConfig").hidden=sesion.rol!=="ADMINISTRADOR";if(document.getElementById("tabSla"))document.getElementById("tabSla").hidden=!(["ADMINISTRADOR","ENCARGADO"].includes(sesion.rol));window.SlaPaquetesV2?.establecerRol(sesion.rol);window.V16ModulePermissions?.apply();if(window.V16ModulePermissions?.canView("gestion_v2")||window.V16ModulePermissions?.canView("catalogo_comentarios"))cargarCatalogoComentarios();const solicitada=location.hash.replace(/^#/,"");mostrarVista(["gestion","excel","comentarios","descarga"].includes(solicitada)&&(solicitada!=="comentarios"||sesion.rol==="ADMINISTRADOR")&&(solicitada!=="sla"||["ADMINISTRADOR","ENCARGADO"].includes(sesion.rol))?solicitada:"gestion");window.GestionLocal11UI?.render();actualizarBotonesPublicacionV9();}
+  function mostrarLogin(){window.ConsultaGestion16?.close();document.getElementById("login").classList.remove("hidden");document.getElementById("app").classList.add("hidden");}
   function mostrarErrorLogin(t){const e=document.getElementById("loginError");e.textContent=t;e.style.display="block";}
 
   function mostrarVista(vista){
@@ -4076,7 +4107,7 @@ function limpiarFiltros(){const filtroDescarga=document.getElementById("fDescarg
   function copiarGuia(guia){const texto=String(guia||"").trim();if(!texto){toast("No existe una guía para copiar.",false);return;}if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(texto).then(()=>toast("Guía "+texto+" copiada.",true)).catch(()=>copiarGuiaAlternativo(texto));return;}copiarGuiaAlternativo(texto);}
   function copiarGuiaAlternativo(texto){const campo=document.createElement("textarea");campo.value=texto;campo.setAttribute("readonly","");campo.style.position="fixed";campo.style.opacity="0";document.body.appendChild(campo);campo.select();campo.setSelectionRange(0,texto.length);let copiado=false;try{copiado=document.execCommand("copy");}catch(e){copiado=false;}document.body.removeChild(campo);toast(copiado?"Guía "+texto+" copiada.":"No se pudo copiar la guía.",copiado);}
   function salir(){if(window.Descarga14?.busy)return toast('Espera a que termine Descarga PDV.',false);if(window.Descarga14?.dirty&&!confirm('Perderás el análisis de Descarga PDV sin guardar. ¿Cerrar sesión?'))return;if(window.V16DesktopLocal?.estado().sinGuardar&&!confirm('Perderás los cambios de fuentes sin guardar. ¿Cerrar sesión?'))return;if(guardadoFuentesEnCurso)return toast('Hay una publicación en curso. Finalízala antes de cerrar sesión.',false);const enlaceCentro=document.getElementById("tabCoberturaCentro");if(enlaceCentro)enlaceCentro.hidden=true;const calendario=document.getElementById("calendarioFrame");if(calendario){calendario.src="about:blank";delete calendario.dataset.loaded;}const t=token,clave=claveBorradoresRevision();try{if(clave)sessionStorage.removeItem(clave);}catch(e){}borradoresRevision.clear();borradoresRevisionUsuario="";limpiarSesion();google.script.run.cerrarSesion(t);mostrarLogin();}
-  function limpiarSesion(){consultaAbierta15=false;document.getElementById("btnDescargarExcelCompleto").hidden=true;document.getElementById("published15").hidden=true;document.getElementById("sharedHint15").textContent="Tabla publicada · Pulsa Ver tabla publicada para consultar y gestionar las guías de Supabase.";window.Descarga14?.clear();dpLocal14=null;descargaPdvPublicacionPendiente=null;document.getElementById('sourceDescargaRetryBtn').hidden=true;window.GestionLocal11UI?.limpiar();window.GestionDesktopUI?.limpiar();cerrarDetalleSeleccionadoGestion();soloVencenHoyV2=false;actualizarBotonVencenHoyV2();fueraResumenMatrizTrasGuardar=null;invalidarLecturaDescargaPdv();const filtroDescarga=document.getElementById("fDescargaDias");if(filtroDescarga)filtroDescarga.value="";cancelarRegionesFuente();token="";sesion=null;guias=[];filtradas=[];filtradasParaResumenComentario=[];seleccionadas.clear();resumenBase={filas:[],total:{}};resumen={filas:[],total:{}};versionCargaPortal++;for(const id of ["guiasBody","resumenBody","comentarioJerarquiaBody"])document.getElementById(id)?.replaceChildren();reiniciarGuiasFueraResumen();sessionStorage.removeItem("tokenGuiasSupabaseReplica");limpiarArchivoExcel(true);}
+  function limpiarSesion(){window.ConsultaGestion16?.close();consultaAbierta15=false;document.getElementById("btnDescargarExcelCompleto").hidden=true;document.getElementById("published15").hidden=true;document.getElementById("sharedHint15").textContent="Tabla publicada · Pulsa Ver tabla publicada para consultar y gestionar las guías de Supabase.";window.Descarga14?.clear();dpLocal14=null;descargaPdvPublicacionPendiente=null;document.getElementById('sourceDescargaRetryBtn').hidden=true;window.GestionLocal11UI?.limpiar();window.GestionDesktopUI?.limpiar();cerrarDetalleSeleccionadoGestion();soloVencenHoyV2=false;actualizarBotonVencenHoyV2();fueraResumenMatrizTrasGuardar=null;invalidarLecturaDescargaPdv();const filtroDescarga=document.getElementById("fDescargaDias");if(filtroDescarga)filtroDescarga.value="";cancelarRegionesFuente();token="";sesion=null;guias=[];filtradas=[];filtradasParaResumenComentario=[];seleccionadas.clear();resumenBase={filas:[],total:{}};resumen={filas:[],total:{}};versionCargaPortal++;for(const id of ["guiasBody","resumenBody","comentarioJerarquiaBody"])document.getElementById(id)?.replaceChildren();reiniciarGuiasFueraResumen();sessionStorage.removeItem("tokenGuiasSupabaseReplica");limpiarArchivoExcel(true);}
   function mostrarLoading(si,texto){document.getElementById("loadingText").textContent=texto||"Procesando...";document.getElementById("loading").style.display=si?"flex":"none";}
   function manejarError(e){mostrarLoading(false);const t=errorTexto(e);toast(t,false);if(/sesión|sesion/i.test(t)){limpiarSesion();mostrarLogin();}}
   function toast(texto,ok){const e=document.getElementById("toast");e.textContent=texto;e.className="toast "+(ok?"ok":"bad");e.style.display="block";clearTimeout(e._timer);e._timer=setTimeout(()=>e.style.display="none",4200);}
@@ -5023,7 +5054,7 @@ async function actualizarClasificacionV2(forzar=false){
  if(calculoGestionEnCursoV1836||!vistaDisponibleCalculoGestionV1836())return;
  if(document.getElementById("d11Modal")?.open)return;
  if(!forzar&&(!autoCalculoGestionV1836||Date.now()<proximoIntentoCalculoGestionV1836||Date.now()-ultimaActualizacionClasificacionV1836<60000||!puedeDibujarCalculoGestionV1836()))return;
- if(typeof window.refrescarGestionV2Async!=="function"){mostrarEstadoCalculoGestionV1836("Falta el bridge.js de V18.45 · actualiza ambos archivos");return;}
+ if(typeof window.refrescarGestionV2Async!=="function"){mostrarEstadoCalculoGestionV1836("Falta el bridge.js de V18.46 · actualiza ambos archivos");return;}
  const version=versionCargaPortal,tokenInicio=token,datosInicio=guias,sesionInicio=sesion,boton=document.getElementById("btnRecalcularGestion");
  const vigente=()=>vistaDisponibleCalculoGestionV1836()&&versionCargaPortal===version&&token===tokenInicio&&guias===datosInicio&&sesion===sesionInicio&&(forzar||autoCalculoGestionV1836);
  calculoGestionEnCursoV1836=true;if(boton)boton.disabled=true;
